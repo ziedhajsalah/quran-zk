@@ -30,7 +30,6 @@ export function HomeDashboard({
       <HomeTopBar
         brandMarkText={data.brandMarkText}
         brandName={data.brandName}
-        notificationLabel={data.notificationLabel}
       />
 
       <Container

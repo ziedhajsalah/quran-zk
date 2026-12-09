@@ -49,7 +49,6 @@ export function StudentDashboard({
       <HomeTopBar
         brandMarkText={chrome.brandMarkText}
         brandName={chrome.brandName}
-        notificationLabel={chrome.notificationLabel}
       />
       <Container
         component="main"
