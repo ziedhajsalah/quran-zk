@@ -1,3 +1,10 @@
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import { staffBottomNavItems } from '../bottom-nav-items'
 import { homeDashboardStoryData } from '../home-dashboard.fixtures'
 import { BottomNav } from '.'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -19,6 +26,14 @@ const meta = {
         <Story />
       </div>
     ),
+    (Story) => {
+      const root = createRootRoute({ component: () => <Story /> })
+      const router = createRouter({
+        routeTree: root,
+        history: createMemoryHistory({ initialEntries: ['/'] }),
+      })
+      return <RouterProvider router={router} />
+    },
   ],
 } satisfies Meta<typeof BottomNav>
 
@@ -27,3 +42,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+
+export const Staff: Story = {
+  args: { items: staffBottomNavItems },
+}

@@ -8,7 +8,6 @@ const meta = {
   args: {
     brandName: homeDashboardStoryData.brandName,
     brandMarkText: homeDashboardStoryData.brandMarkText,
-    notificationLabel: homeDashboardStoryData.notificationLabel,
   },
 } satisfies Meta<typeof HomeTopBar>
 

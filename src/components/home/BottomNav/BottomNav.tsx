@@ -1,6 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { ActionIcon, Group, Paper, Stack, Text, useMantineTheme } from '@mantine/core'
-import { IconBook2, IconHome2, IconUserCircle } from '@tabler/icons-react'
+import {
+  IconBook2,
+  IconHome2,
+  IconListCheck,
+  IconUserCircle,
+  IconUsers,
+} from '@tabler/icons-react'
 import { getHomeThemeTokens } from '../home-theme'
 import type { BottomNavItem } from '../home-dashboard.types'
 
@@ -13,6 +19,8 @@ interface BottomNavProps {
 const bottomNavIcons = {
   home: IconHome2,
   lessons: IconBook2,
+  students: IconUsers,
+  work: IconListCheck,
   profile: IconUserCircle,
 } as const
 
@@ -23,6 +31,7 @@ export function BottomNav({
 }: BottomNavProps) {
   const theme = useMantineTheme()
   const homeTokens = getHomeThemeTokens(theme)
+  const itemMinWidth = items.length > 3 ? 64 : 84
 
   return (
     <Paper
@@ -44,6 +53,8 @@ export function BottomNav({
     >
       <Group
         justify="space-around"
+        wrap="nowrap"
+        gap={4}
         style={{
           marginInline: 'auto',
           maxWidth: homeTokens.bottomNavMaxWidth,
@@ -77,7 +88,7 @@ export function BottomNav({
             size: 'auto' as const,
             styles: {
               root: {
-                minWidth: 84,
+                minWidth: itemMinWidth,
                 height: 62,
                 backgroundColor: isActive ? theme.colors.primary[6] : 'transparent',
               },

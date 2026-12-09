@@ -19,7 +19,12 @@ import {
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { IconLogout } from '@tabler/icons-react'
-import { BottomNav, HomeTopBar, createHomeDashboardData } from '~/components/home'
+import {
+  BottomNav,
+  HomeTopBar,
+  createHomeDashboardData,
+  getBottomNavItems,
+} from '~/components/home'
 import { authClient } from '~/lib/auth-client'
 import { currentUserQuery } from '~/lib/auth-queries'
 import { getInitials } from '~/utils/getInitials'
@@ -78,7 +83,6 @@ function ProfilePage() {
       <HomeTopBar
         brandMarkText={homeDashboardData.brandMarkText}
         brandName={homeDashboardData.brandName}
-        notificationLabel={homeDashboardData.notificationLabel}
       />
 
       <Container
@@ -178,7 +182,7 @@ function ProfilePage() {
         </Stack>
       </Container>
 
-      <BottomNav activeItemId="profile" items={homeDashboardData.bottomNavItems} />
+      <BottomNav activeItemId="profile" items={getBottomNavItems(currentUser)} />
     </Box>
   )
 }

@@ -1,9 +1,9 @@
+import { studentBottomNavItems } from './bottom-nav-items'
 import type { HomeDashboardData } from './home-dashboard.types'
 
 const baseHomeDashboardData: HomeDashboardData = {
   brandName: 'المدرسة القرآنية',
   brandMarkText: 'قر',
-  notificationLabel: 'التنبيهات',
   heroEyebrow: 'لوحة تحكم الطالب',
   heroGreeting: 'أهلاً بك،',
   studentName: 'أحمد محمد',
@@ -62,26 +62,7 @@ const baseHomeDashboardData: HomeDashboardData = {
       actionLabel: 'فتح دورة حفظ جزء تبارك',
     },
   ],
-  bottomNavItems: [
-    {
-      id: 'home',
-      label: 'الرئيسية',
-      icon: 'home',
-      to: '/',
-    },
-    {
-      id: 'surahs',
-      label: 'حفظي',
-      icon: 'lessons',
-      to: '/surahs',
-    },
-    {
-      id: 'profile',
-      label: 'الملف الشخصي',
-      icon: 'profile',
-      to: '/profile',
-    },
-  ],
+  bottomNavItems: studentBottomNavItems,
   activeBottomNavId: 'home',
   floatingActionLabel: 'إضافة سريع',
 }

@@ -6,6 +6,7 @@ import {
   BottomNav,
   HomeTopBar,
   createHomeDashboardData,
+  staffBottomNavItems,
 } from '~/components/home'
 import { parseWorkFilters } from '~/lib/work-queue'
 import { workQueueQuery } from '~/lib/queries'
@@ -29,7 +30,6 @@ function StaffWorkPage() {
       <HomeTopBar
         brandName={chrome.brandName}
         brandMarkText={chrome.brandMarkText}
-        notificationLabel={chrome.notificationLabel}
       />
       <Container
         component="main"
@@ -52,7 +52,7 @@ function StaffWorkPage() {
           />
         </Stack>
       </Container>
-      <BottomNav activeItemId="home" items={chrome.bottomNavItems} />
+      <BottomNav activeItemId="work" items={staffBottomNavItems} />
     </Box>
   )
 }

@@ -12,6 +12,7 @@ import {
 } from '@mantine/core'
 import { Link } from '@tanstack/react-router'
 import { BottomNav } from './BottomNav'
+import { staffBottomNavItems } from './bottom-nav-items'
 import { HomeTopBar } from './HomeTopBar'
 import { createHomeDashboardData } from './home-dashboard.fixtures'
 import { formatArabicNumber as number } from './home-formatters'
@@ -53,7 +54,6 @@ export function TeacherDashboard({
       <HomeTopBar
         brandName={chrome.brandName}
         brandMarkText={chrome.brandMarkText}
-        notificationLabel={chrome.notificationLabel}
       />
       <Container
         component="main"
@@ -213,7 +213,7 @@ export function TeacherDashboard({
           </Stack>
         </Stack>
       </Container>
-      <BottomNav activeItemId="home" items={chrome.bottomNavItems} />
+      <BottomNav activeItemId="home" items={staffBottomNavItems} />
     </Box>
   )
 }

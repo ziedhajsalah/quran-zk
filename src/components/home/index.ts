@@ -10,6 +10,11 @@ export { LessonCard } from './LessonCard'
 export { RecentLessonsSection } from './RecentLessonsSection'
 export { TipCard } from './TipCard'
 export { createHomeDashboardData, homeDashboardStoryData } from './home-dashboard.fixtures'
+export {
+  getBottomNavItems,
+  staffBottomNavItems,
+  studentBottomNavItems,
+} from './bottom-nav-items'
 export type {
   BottomNavItem,
   CourseSummary,

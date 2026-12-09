@@ -82,7 +82,6 @@ function StudentSurahsPage() {
       <HomeTopBar
         brandMarkText={homeDashboardData.brandMarkText}
         brandName={homeDashboardData.brandName}
-        notificationLabel={homeDashboardData.notificationLabel}
       />
 
       <Container

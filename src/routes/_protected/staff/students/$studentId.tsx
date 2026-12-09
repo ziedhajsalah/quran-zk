@@ -39,6 +39,7 @@ import {
   BottomNav,
   HomeTopBar,
   createHomeDashboardData,
+  staffBottomNavItems,
 } from '~/components/home'
 import { SurahGradeList } from '~/components/surahs/SurahGradeList'
 import { AddSurahDrawer } from '~/components/surahs/AddSurahDrawer'
@@ -226,7 +227,6 @@ function StaffStudentGradingPage() {
       <HomeTopBar
         brandMarkText={homeDashboardData.brandMarkText}
         brandName={homeDashboardData.brandName}
-        notificationLabel={homeDashboardData.notificationLabel}
       />
 
       <Container
@@ -451,7 +451,7 @@ function StaffStudentGradingPage() {
         onConfirm={handleDeleteNote}
       />
 
-      <BottomNav activeItemId="home" items={homeDashboardData.bottomNavItems} />
+      <BottomNav activeItemId="students" items={staffBottomNavItems} />
     </Box>
   )
 }
