@@ -14,7 +14,10 @@ import {
   consumeRateLimit,
   rateLimitKey,
 } from '../../src/server/rate-limit.server'
-import { limitSignIn } from '../../src/server/sign-in-limit.server'
+import {
+  limitSignIn,
+  withSignInLimit,
+} from '../../src/server/sign-in-limit.server'
 
 const url =
   process.env.TEST_DATABASE_URL ??
@@ -34,7 +37,12 @@ beforeEach(() =>
     await db.execute(sql`truncate "user" cascade`)
   }),
 )
-function request(identifier: string, ip = '192.0.2.1', email = false) {
+function request(
+  identifier: string,
+  ip = '192.0.2.1',
+  email = false,
+  password = 'test',
+) {
   return new Request(
     `${config.SITE_URL}/api/auth/sign-in/${email ? 'email' : 'username'}`,
     {
@@ -46,8 +54,8 @@ function request(identifier: string, ip = '192.0.2.1', email = false) {
       },
       body: JSON.stringify(
         email
-          ? { email: identifier, password: 'test' }
-          : { username: identifier, password: 'test' },
+          ? { email: identifier, password }
+          : { username: identifier, password },
       ),
     },
   )
@@ -175,10 +183,100 @@ describe('password compatibility and distributed sign-in protection', () => {
     req.headers.set('x-forwarded-for', '203.0.113.99')
     expect((await run((db) => limitSignIn(db, config, req)))!.status).toBe(429)
   })
-  it('does not consume target account counters for foreign-origin requests', async () => {
-    const foreign = request('target')
-    foreign.headers.set('origin', 'https://untrusted.example')
-    expect(await run((db) => limitSignIn(db, config, foreign))).toBeNull()
-    expect(await run((db) => db.select().from(authRateLimits))).toHaveLength(0)
+  it('refuses foreign-origin sign-ins before any counter or password check', async () => {
+    await run(async (db) => {
+      await createAccount(
+        db,
+        {
+          username: 'target',
+          displayName: 'Target',
+          email: 'target@example.com',
+          password: 'Correct-target-password!',
+        },
+        ['student'],
+      )
+      const auth = createAuth(db, config)
+      for (const password of ['wrong', 'Correct-target-password!']) {
+        const foreign = request('target', '192.0.2.1', false, password)
+        foreign.headers.set('origin', 'https://untrusted.example')
+        const response = await withSignInLimit(db, config, foreign, (r) =>
+          auth.handler(r),
+        )
+        expect(response.status).toBe(403)
+        expect(response.headers.get('set-cookie')).toBeNull()
+        expect(await response.json()).toMatchObject({ code: 'INVALID_ORIGIN' })
+      }
+      expect(await db.select().from(authRateLimits)).toHaveLength(0)
+    })
+  })
+  it('lets a whole class sign in from one network because successes do not count', async () => {
+    await run(async (db) => {
+      await createAccount(
+        db,
+        {
+          username: 'pupil',
+          displayName: 'Pupil',
+          email: 'pupil@example.com',
+          password: 'Correct-pupil-password!',
+        },
+        ['student'],
+      )
+      const auth = createAuth(db, config)
+      for (let i = 0; i < 35; i++) {
+        const response = await withSignInLimit(
+          db,
+          config,
+          request('pupil', '192.0.2.1', false, 'Correct-pupil-password!'),
+          (r) => auth.handler(r),
+        )
+        expect(response.status).toBe(200)
+      }
+      const ipKey = rateLimitKey(
+        config.BETTER_AUTH_SECRET,
+        'sign-in-ip',
+        '192.0.2.1',
+      )
+      expect(
+        await db
+          .select()
+          .from(authRateLimits)
+          .where(eq(authRateLimits.key, ipKey)),
+      ).toHaveLength(0)
+    })
+  })
+  it('still locks an account after five failures with successes in between', async () => {
+    await run(async (db) => {
+      await createAccount(
+        db,
+        {
+          username: 'mixed',
+          displayName: 'Mixed',
+          email: 'mixed@example.com',
+          password: 'Correct-mixed-password!',
+        },
+        ['student'],
+      )
+      const auth = createAuth(db, config)
+      const attempt = (password: string) =>
+        withSignInLimit(
+          db,
+          config,
+          request('mixed', '192.0.2.1', false, password),
+          (r) => auth.handler(r),
+        )
+      const correct = 'Correct-mixed-password!'
+      const statuses = []
+      for (const password of [
+        'wrong',
+        'wrong',
+        correct,
+        'wrong',
+        'wrong',
+        'wrong',
+        correct,
+      ])
+        statuses.push((await attempt(password)).status)
+      expect(statuses).toEqual([401, 401, 200, 401, 401, 401, 429])
+    })
   })
 })
