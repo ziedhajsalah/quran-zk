@@ -5,11 +5,7 @@ import type { WorkAction } from './WorkQueueActionDialog'
 import type { WorkRow } from '~/lib/work-queue'
 import { GRADE_LABELS } from '~/data/grades'
 import { getSurah } from '~/data/surahs'
-
-const date = new Intl.DateTimeFormat('ar', {
-  dateStyle: 'medium',
-  timeZone: 'UTC',
-})
+import { arabicDate as date } from '~/lib/arabic-date'
 
 export function WorkQueueList({
   rows,

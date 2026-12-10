@@ -2,11 +2,8 @@ import { Badge, Button, Card, Group, Stack, Text, Title } from '@mantine/core'
 import { AssignmentReadiness, ReadinessBadge } from '../AssignmentReadiness'
 import type { MemorizationRow } from '~/lib/memorization'
 import { getSurah } from '~/data/surahs'
+import { arabicDate as date } from '~/lib/arabic-date'
 
-const date = new Intl.DateTimeFormat('ar', {
-  dateStyle: 'medium',
-  timeZone: 'UTC',
-})
 export function MemorizationQueue({
   rows,
   editable = false,

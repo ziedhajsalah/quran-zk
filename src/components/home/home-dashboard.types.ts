@@ -47,7 +47,6 @@ export interface BottomNavItem {
 
 export interface HomeDashboardData {
   brandName: string
-  brandMarkText: string
   heroEyebrow: string
   heroGreeting: string
   studentName: string

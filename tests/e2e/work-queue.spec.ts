@@ -182,7 +182,7 @@ for (const width of [390, 1280]) {
         due === null
           ? 'دون موعد محدد'
           : new Intl.DateTimeFormat('ar', {
-              dateStyle: 'medium',
+              dateStyle: 'long',
               timeZone: 'UTC',
             }).format(due),
       )

@@ -50,6 +50,7 @@ export function AddNoteDrawer({
       size="80%"
       title={initialBody !== undefined ? 'تعديل ملاحظة' : 'إضافة ملاحظة'}
       padding="lg"
+      closeButtonProps={{ 'aria-label': 'إغلاق الملاحظة' }}
     >
       <Stack gap="md">
         <Textarea

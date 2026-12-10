@@ -3,7 +3,6 @@ import type { HomeDashboardData } from './home-dashboard.types'
 
 const baseHomeDashboardData: HomeDashboardData = {
   brandName: 'المدرسة القرآنية',
-  brandMarkText: 'قر',
   heroEyebrow: 'لوحة تحكم الطالب',
   heroGreeting: 'أهلاً بك،',
   studentName: 'أحمد محمد',

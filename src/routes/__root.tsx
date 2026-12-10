@@ -13,6 +13,7 @@ import {
 } from '@mantine/core'
 import * as React from 'react'
 import type { QueryClient } from '@tanstack/react-query'
+import { PageNotFound } from '~/components/common'
 import { fetchAppSession } from '~/lib/auth'
 import appCss from '~/styles/app.css?url'
 import { appCssVariablesResolver, appTheme } from '~/theme'
@@ -34,7 +35,7 @@ export const Route = createRootRouteWithContext<{
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'المكتبة المباركة',
+        title: 'المدرسة القرآنية',
       },
     ],
     links: [
@@ -56,11 +57,11 @@ export const Route = createRootRouteWithContext<{
         sizes: '16x16',
         href: '/favicon-16x16.png',
       },
-      { rel: 'manifest', href: '/site.webmanifest', color: '#fffff' },
+      { rel: 'manifest', href: '/site.webmanifest' },
       { rel: 'icon', href: '/favicon.ico' },
     ],
   }),
-  notFoundComponent: () => <div>الصفحة غير موجودة</div>,
+  notFoundComponent: PageNotFound,
   component: RootComponent,
 })
 

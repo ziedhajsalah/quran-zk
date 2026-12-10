@@ -13,11 +13,20 @@ export const staffBottomNavItems: Array<BottomNavItem> = [
   { id: 'profile', label: 'الملف الشخصي', icon: 'profile', to: '/profile' },
 ]
 
+const surahsItem = studentBottomNavItems[1]
+
+/** The navigation for the current user's roles; staff who also study keep حفظي. */
 export function getBottomNavItems(user: {
   isAdmin: boolean
   isTeacher: boolean
+  isStudent: boolean
 }): Array<BottomNavItem> {
-  return user.isAdmin || user.isTeacher
-    ? staffBottomNavItems
-    : studentBottomNavItems
+  if (!user.isAdmin && !user.isTeacher) return studentBottomNavItems
+  if (!user.isStudent) return staffBottomNavItems
+  const profileIndex = staffBottomNavItems.length - 1
+  return [
+    ...staffBottomNavItems.slice(0, profileIndex),
+    surahsItem,
+    ...staffBottomNavItems.slice(profileIndex),
+  ]
 }

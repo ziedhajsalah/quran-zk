@@ -21,7 +21,7 @@ import {
   BottomNav,
   HomeTopBar,
   createHomeDashboardData,
-  staffBottomNavItems,
+  getBottomNavItems,
 } from '~/components/home'
 import { StudentsPicker } from '~/components/surahs/StudentsPicker'
 import { CreateStudentDrawer } from '~/components/staff/CreateStudentDrawer'
@@ -64,10 +64,7 @@ function StaffStudentsPage() {
         minHeight: '100vh',
       }}
     >
-      <HomeTopBar
-        brandMarkText={homeDashboardData.brandMarkText}
-        brandName={homeDashboardData.brandName}
-      />
+      <HomeTopBar brandName={homeDashboardData.brandName} />
 
       <Container
         size="xl"
@@ -122,7 +119,7 @@ function StaffStudentsPage() {
         onSubmit={handleCreateStudent}
       />
 
-      <BottomNav activeItemId="students" items={staffBottomNavItems} />
+      <BottomNav activeItemId="students" items={getBottomNavItems(me)} />
     </Box>
   )
 }

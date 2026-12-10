@@ -19,6 +19,7 @@ import {
 import * as React from 'react'
 import { authClient } from '~/lib/auth-client'
 import { fetchAppSession } from '~/lib/auth'
+import { signInErrorMessage, signInErrorMessages } from '~/lib/auth-errors'
 
 type LoginSearch = {
   redirect?: string
@@ -79,19 +80,13 @@ function LoginPage() {
           })
 
       if (result.error) {
-        setErrorMessage(
-          result.error.message ?? 'فشل تسجيل الدخول. تحقق من البيانات.',
-        )
+        setErrorMessage(signInErrorMessage(result.error))
         return
       }
 
       window.location.assign(search.redirect ?? '/')
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'فشل تسجيل الدخول. تحقق من البيانات.',
-      )
+    } catch {
+      setErrorMessage(signInErrorMessages.network)
     } finally {
       setLoading(false)
     }

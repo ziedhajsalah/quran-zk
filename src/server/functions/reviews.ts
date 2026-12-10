@@ -1,5 +1,4 @@
 import { createServerFn } from '@tanstack/react-start'
-import { z } from 'zod'
 import { rescheduleAssignment } from '../services/assignment-deadline.server'
 import { withRuntime } from '../runtime.server'
 import * as service from '../services/reviews.server'
@@ -10,7 +9,6 @@ import {
   closeReviewInput,
   reviewHistoryInput,
   studentInput,
-  surahInput,
 } from './validation'
 
 export const listOpenForStudent = createServerFn({ method: 'GET' })
@@ -24,15 +22,6 @@ export const listHistoryForStudent = createServerFn({ method: 'GET' })
   .validator(reviewHistoryInput)
   .handler(({ data }) =>
     withRuntime(({ db, actor }) => service.listReviewHistory(db, actor, data)),
-  )
-export const assign = createServerFn({ method: 'POST' })
-  .validator(
-    surahInput.extend({
-      dueAt: z.number().int().min(0).max(8.64e15).optional(),
-    }),
-  )
-  .handler(({ data }) =>
-    withRuntime(({ db, actor }) => service.assignReview(db, actor, data)),
   )
 export const assignBatch = createServerFn({ method: 'POST' })
   .validator(batchReviewInput)

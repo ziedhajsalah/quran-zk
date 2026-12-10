@@ -25,6 +25,7 @@ import {
   BottomNav,
   HomeTopBar,
   createHomeDashboardData,
+  getBottomNavItems,
 } from '~/components/home'
 import { SurahGradeList } from '~/components/surahs/SurahGradeList'
 import { SurahReviewQueue } from '~/components/surahs/SurahReviewQueue'
@@ -79,10 +80,7 @@ function StudentSurahsPage() {
         minHeight: '100vh',
       }}
     >
-      <HomeTopBar
-        brandMarkText={homeDashboardData.brandMarkText}
-        brandName={homeDashboardData.brandName}
-      />
+      <HomeTopBar brandName={homeDashboardData.brandName} />
 
       <Container
         size="xl"
@@ -193,10 +191,7 @@ function StudentSurahsPage() {
         </Stack>
       </Container>
 
-      <BottomNav
-        activeItemId="surahs"
-        items={homeDashboardData.bottomNavItems}
-      />
+      <BottomNav activeItemId="surahs" items={getBottomNavItems(me)} />
     </Box>
   )
 }

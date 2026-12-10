@@ -124,7 +124,7 @@ for (const width of [390, 1280]) {
     ).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('article')).toHaveCount(20)
     const stamp = new Intl.DateTimeFormat('ar', {
-      dateStyle: 'medium',
+      dateStyle: 'long',
       timeStyle: 'short',
       timeZone: 'UTC',
     }).format(at)

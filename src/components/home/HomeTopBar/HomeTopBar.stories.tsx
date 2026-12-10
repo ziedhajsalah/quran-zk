@@ -7,7 +7,6 @@ const meta = {
   component: HomeTopBar,
   args: {
     brandName: homeDashboardStoryData.brandName,
-    brandMarkText: homeDashboardStoryData.brandMarkText,
   },
 } satisfies Meta<typeof HomeTopBar>
 

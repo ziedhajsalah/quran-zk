@@ -80,10 +80,7 @@ function ProfilePage() {
         minHeight: '100vh',
       }}
     >
-      <HomeTopBar
-        brandMarkText={homeDashboardData.brandMarkText}
-        brandName={homeDashboardData.brandName}
-      />
+      <HomeTopBar brandName={homeDashboardData.brandName} />
 
       <Container
         size="xl"

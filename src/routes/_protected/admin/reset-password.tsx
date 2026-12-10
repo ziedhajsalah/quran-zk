@@ -14,6 +14,7 @@ import {
 import * as React from 'react'
 import { extractActionErrorMessage } from '~/lib/action-errors'
 import { useAppMutation } from '~/lib/queries'
+import { formatArabicCount, minuteCount } from '~/lib/arabic-plural'
 import * as resetCodes from '~/server/functions/reset-codes'
 
 export const Route = createFileRoute('/_protected/admin/reset-password')({
@@ -187,5 +188,5 @@ function formatExpiration(expiresAt: number) {
     minute: '2-digit',
   })
   const minutesLeft = Math.max(0, Math.round((expiresAt - Date.now()) / 60000))
-  return `${time} (بعد ${minutesLeft} دقيقة)`
+  return `${time} (بعد ${formatArabicCount(minutesLeft, minuteCount)})`
 }

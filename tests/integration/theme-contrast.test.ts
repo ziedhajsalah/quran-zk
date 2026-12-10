@@ -6,6 +6,7 @@ import {
   appTheme,
   componentTokens,
   gray,
+  lightVariantColors,
   semanticColors,
 } from '../../src/theme'
 
@@ -71,6 +72,11 @@ describe('secondary text semantics', () => {
           '--app-input-background',
           '--app-page-background',
           ...textVariables[scheme],
+          ...(scheme === 'light'
+            ? lightVariantColors.map(
+                (name) => `--mantine-color-${name}-light-color`,
+              )
+            : []),
         ].sort(),
       )
     }
@@ -81,4 +87,27 @@ describe('secondary text semantics', () => {
     expect(variables.dark['--app-input-background']).toBe(theme.colors.dark[6])
     expect(variables.dark['--mantine-color-dimmed']).toBe(theme.colors.dark[1])
   })
+})
+
+describe('light variant status colors', () => {
+  const rgb = (color: string) =>
+    color.startsWith('#')
+      ? hexRgb(color)
+      : color.match(/\d+/g)!.slice(0, 3).map(Number)
+  // The light variant fills with shade 6 at 10% over the surface below it.
+  const tint = (shade: string, surface: string) =>
+    hexRgb(shade).map((channel, index) =>
+      Math.round(channel * 0.1 + hexRgb(surface)[index] * 0.9),
+    )
+  it.each(lightVariantColors)(
+    '%s badge and alert text meets AA on its tint',
+    (name) => {
+      const text = variables.light[`--mantine-color-${name}-light-color`]
+      for (const surface of ['#ffffff', semanticColors.background])
+        expect(
+          contrastRatio(rgb(text), tint(theme.colors[name][6], surface)),
+          `${name} on ${surface}`,
+        ).toBeGreaterThanOrEqual(4.5)
+    },
+  )
 })

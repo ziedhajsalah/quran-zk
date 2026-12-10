@@ -112,13 +112,17 @@ for (const width of [390, 1280]) {
       .getByRole('article')
       .filter({ hasText: `@${students.get(width)}` })
     await expect(card).toBeVisible()
-    await expect(card.getByText(/مراجعات متأخرة/)).toBeVisible()
-    await expect(card.getByText(/سور تحتاج مراجعة/)).toBeVisible()
-    await expect(card.getByText(/واجبات حفظ متأخرة/)).toBeVisible()
+    await expect(card.getByText('مراجعة متأخرة', { exact: true })).toBeVisible()
+    await expect(
+      card.getByText('سورة تحتاج مراجعة', { exact: true }),
+    ).toBeVisible()
+    await expect(
+      card.getByText('واجب حفظ متأخر', { exact: true }),
+    ).toBeVisible()
     await expect(
       card.getByText(
         `أقدم موعد متأخر: ${new Intl.DateTimeFormat('ar', {
-          dateStyle: 'medium',
+          dateStyle: 'long',
           timeZone: 'UTC',
         }).format(oldestDeadline)}`,
       ),
@@ -151,7 +155,9 @@ for (const width of [390, 1280]) {
     // Cancellation removes the memorization badge while reviews still need attention.
     await page.getByRole('link', { name: 'الرئيسية', exact: true }).click()
     await expect(card).toBeVisible()
-    await expect(card.getByText(/واجبات حفظ متأخرة/)).toHaveCount(0)
+    await expect(card.getByText('واجب حفظ متأخر', { exact: true })).toHaveCount(
+      0,
+    )
     await card
       .getByRole('link', { name: 'ملاحظات الطالب', exact: true })
       .click()
