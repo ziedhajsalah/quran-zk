@@ -8,7 +8,7 @@ import { reviews } from '../../src/server/db/schema/app'
 import { createAccount } from '../../src/server/services/accounts.server'
 import { removeGrade, setGrade } from '../../src/server/services/grades.server'
 import { assignReview } from '../../src/server/services/reviews.server'
-import { gotoApp, loginAs } from './helpers/navigation'
+import { gotoApp, loginAs, trackHydrationErrors } from './helpers/navigation'
 import {
   chooseArabicDeadline,
   clearDeadline,
@@ -120,6 +120,7 @@ for (const width of [390, 1280]) {
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 844 })
+    const hydrationErrors = trackHydrationErrors(page)
     await useUtcDeadlineBoundary(page)
     const drawer = await openDrawer(page, String(width))
     await selectTwo(drawer)
@@ -207,6 +208,8 @@ for (const width of [390, 1280]) {
         undatedRows.find((row) => row.surahNumber === 36)?.dueAt,
       ).toBeNull()
     })
+    // The browser clock is a month ahead of the server here.
+    expect(hydrationErrors).toEqual([])
   })
 }
 
