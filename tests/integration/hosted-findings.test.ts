@@ -32,6 +32,48 @@ const config = {
 }
 const run = <T>(fn: Parameters<typeof withDatabase<T>>[1]) =>
   withDatabase(url, fn)
+const bucketRows = (key: string) =>
+  run((db) =>
+    db.select().from(authRateLimits).where(eq(authRateLimits.key, key)),
+  )
+/**
+ * Holds a bucket's row lock from another session until every started call is
+ * waiting for a lock, so the calls overlap instead of running one by one.
+ */
+async function whileBucketLocked(
+  key: string,
+  waiters: number,
+  start: () => Array<Promise<unknown>>,
+) {
+  const holder = new Client({ connectionString: url })
+  await holder.connect()
+  try {
+    await holder.query('begin')
+    await holder.query(
+      'select 1 from auth_rate_limits where key = $1 for update',
+      [key],
+    )
+    const calls = Promise.all(start())
+    await waitForLockWaiters(waiters)
+    await holder.query('commit')
+    await calls
+  } finally {
+    await holder.end()
+  }
+}
+async function waitForLockWaiters(count: number) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const { rows } = await run((db) =>
+      db.execute(sql`
+        select count(*)::int as waiting from pg_stat_activity
+        where datname = current_database() and wait_event_type = 'Lock'
+      `),
+    )
+    if (Number(rows[0].waiting) >= count) return
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  throw new Error(`Expected ${count} sessions to wait for a lock.`)
+}
 beforeAll(() => run((db) => migrate(db, { migrationsFolder: './drizzle' })))
 beforeEach(() =>
   run(async (db) => {
@@ -158,6 +200,28 @@ describe('password compatibility and distributed sign-in protection', () => {
     const [bucket] = await run((db) =>
       db.select().from(authRateLimits).where(eq(authRateLimits.key, 'mixed')),
     )
+    expect(bucket.count).toBe(2)
+  })
+  it('applies both of two refunds that overlap', async () => {
+    const rule = { window: 60, max: 1000 }
+    await run((db) => consumeRateLimit(db, 'pair', rule))
+    await run((db) => consumeRateLimit(db, 'pair', rule))
+    // Both refunds start while another session holds the bucket at 2.
+    await whileBucketLocked('pair', 2, () => [
+      run((db) => refundRateLimit(db, 'pair', rule)),
+      run((db) => refundRateLimit(db, 'pair', rule)),
+    ])
+    expect(await bucketRows('pair')).toHaveLength(0)
+  })
+  it('counts failures that wait behind a refund', async () => {
+    const rule = { window: 60, max: 1000 }
+    await run((db) => consumeRateLimit(db, 'queued', rule))
+    await whileBucketLocked('queued', 3, () => [
+      run((db) => refundRateLimit(db, 'queued', rule)),
+      run((db) => consumeRateLimit(db, 'queued', rule)),
+      run((db) => consumeRateLimit(db, 'queued', rule)),
+    ])
+    const [bucket] = await bucketRows('queued')
     expect(bucket.count).toBe(2)
   })
   it('leaves an expired window alone when refunding', async () => {
