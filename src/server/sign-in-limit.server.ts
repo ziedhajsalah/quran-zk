@@ -6,6 +6,7 @@ import {
   rateLimitKey,
   refundRateLimit,
 } from './rate-limit.server'
+import type { RateLimitSlot } from './rate-limit.server'
 import type { Database } from './db.server'
 import type { AuthEnvironment } from './auth.server'
 
@@ -13,8 +14,7 @@ const SIGN_IN_PATHS = ['/api/auth/sign-in/username', '/api/auth/sign-in/email']
 const IP_RULE = { window: 60, max: 30 }
 const ACCOUNT_RULE = { window: 300, max: 5 }
 
-type Slot = { key: string; rule: { window: number; max: number } }
-type SignInCheck = { refused: Response | null; slots: Array<Slot> }
+type SignInCheck = { refused: Response | null; slots: Array<RateLimitSlot> }
 
 function tooMany(retryAfter: number) {
   return Response.json(
@@ -93,24 +93,22 @@ async function checkSignIn(
   )
     return { refused: foreignOrigin(), slots: [] }
   await pruneRateLimits(db)
-  const ip: Slot = {
-    key: rateLimitKey(
-      config.BETTER_AUTH_SECRET,
-      'sign-in-ip',
-      clientIp(request),
-    ),
-    rule: IP_RULE,
-  }
-  const ipResult = await consumeRateLimit(db, ip.key, ip.rule)
+  const ipKey = rateLimitKey(
+    config.BETTER_AUTH_SECRET,
+    'sign-in-ip',
+    clientIp(request),
+  )
+  const ipResult = await consumeRateLimit(db, ipKey, IP_RULE)
   if (!ipResult.allowed)
     return { refused: tooMany(ipResult.retryAfter!), slots: [] }
+  const ip = { key: ipKey, windowId: ipResult.windowId }
   const key = await accountKey(db, config, request)
   if (!key) return { refused: null, slots: [ip] }
-  const account: Slot = { key, rule: ACCOUNT_RULE }
-  const result = await consumeRateLimit(db, account.key, account.rule)
-  return result.allowed
-    ? { refused: null, slots: [ip, account] }
-    : { refused: tooMany(result.retryAfter!), slots: [] }
+  const result = await consumeRateLimit(db, key, ACCOUNT_RULE)
+  if (!result.allowed)
+    return { refused: tooMany(result.retryAfter!), slots: [] }
+  const account = { key, windowId: result.windowId }
+  return { refused: null, slots: [ip, account] }
 }
 
 /** Returns the response that refuses this sign-in attempt, if any. */
@@ -135,7 +133,6 @@ export async function withSignInLimit(
   const { refused, slots } = await checkSignIn(db, config, request)
   if (refused) return refused
   const response = await handle(request)
-  if (response.ok)
-    for (const slot of slots) await refundRateLimit(db, slot.key, slot.rule)
+  if (response.ok) for (const slot of slots) await refundRateLimit(db, slot)
   return response
 }

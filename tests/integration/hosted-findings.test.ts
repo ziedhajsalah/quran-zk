@@ -32,6 +32,10 @@ const config = {
 }
 const run = <T>(fn: Parameters<typeof withDatabase<T>>[1]) =>
   withDatabase(url, fn)
+const reserve = async (key: string, rule: { window: number; max: number }) => {
+  const { windowId } = await run((db) => consumeRateLimit(db, key, rule))
+  return { key, windowId }
+}
 const bucketRows = (key: string) =>
   run((db) =>
     db.select().from(authRateLimits).where(eq(authRateLimits.key, key)),
@@ -175,7 +179,7 @@ describe('password compatibility and distributed sign-in protection', () => {
     await client.connect()
     try {
       const db = createDatabase(client)
-      await consumeRateLimit(db, 'mixed', rule)
+      const { windowId } = await consumeRateLimit(db, 'mixed', rule)
       // After the refund's first statement, two failed attempts land from
       // other connections before the refund may continue.
       const query = client.query.bind(client) as (
@@ -193,7 +197,7 @@ describe('password compatibility and distributed sign-in protection', () => {
           return result
         },
       })
-      await refundRateLimit(db, 'mixed', rule)
+      await refundRateLimit(db, { key: 'mixed', windowId })
     } finally {
       await client.end()
     }
@@ -204,41 +208,34 @@ describe('password compatibility and distributed sign-in protection', () => {
   })
   it('applies both of two refunds that overlap', async () => {
     const rule = { window: 60, max: 1000 }
-    await run((db) => consumeRateLimit(db, 'pair', rule))
-    await run((db) => consumeRateLimit(db, 'pair', rule))
+    const slots = [await reserve('pair', rule), await reserve('pair', rule)]
     // Both refunds start while another session holds the bucket at 2.
-    await whileBucketLocked('pair', 2, () => [
-      run((db) => refundRateLimit(db, 'pair', rule)),
-      run((db) => refundRateLimit(db, 'pair', rule)),
-    ])
+    await whileBucketLocked('pair', 2, () =>
+      slots.map((slot) => run((db) => refundRateLimit(db, slot))),
+    )
     expect(await bucketRows('pair')).toHaveLength(0)
   })
   it('counts failures that wait behind a refund', async () => {
     const rule = { window: 60, max: 1000 }
-    await run((db) => consumeRateLimit(db, 'queued', rule))
+    const slot = await reserve('queued', rule)
     await whileBucketLocked('queued', 3, () => [
-      run((db) => refundRateLimit(db, 'queued', rule)),
+      run((db) => refundRateLimit(db, slot)),
       run((db) => consumeRateLimit(db, 'queued', rule)),
       run((db) => consumeRateLimit(db, 'queued', rule)),
     ])
     const [bucket] = await bucketRows('queued')
     expect(bucket.count).toBe(2)
   })
-  it('leaves an expired window alone when refunding', async () => {
-    const rule = { window: 60, max: 5 }
-    await run((db) => consumeRateLimit(db, 'stale', rule))
-    await run((db) =>
-      db
-        .update(authRateLimits)
-        .set({ windowStart: new Date(Date.now() - 61_000) })
-        .where(eq(authRateLimits.key, 'stale')),
-    )
-    await run((db) => refundRateLimit(db, 'stale', rule))
-    expect(
-      await run((db) =>
-        db.select().from(authRateLimits).where(eq(authRateLimits.key, 'stale')),
-      ),
-    ).toHaveLength(1)
+  it('leaves a newer window alone when refunding', async () => {
+    const rule = { window: 1, max: 5 }
+    // A sign-in counted at the end of one window succeeds after a failed
+    // attempt has started the next window.
+    const slot = await reserve('straddle', rule)
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    await run((db) => consumeRateLimit(db, 'straddle', rule))
+    await run((db) => refundRateLimit(db, slot))
+    const [bucket] = await bucketRows('straddle')
+    expect(bucket.count).toBe(1)
   })
   it('shares aliases within one IP without locking the owner out from another IP', async () => {
     await run(async (db) => {
