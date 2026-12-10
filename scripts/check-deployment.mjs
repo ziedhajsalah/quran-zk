@@ -13,7 +13,7 @@ async function check(url, status, location) {
 }
 
 const login = await check(`${origin}/login`, 200)
-if (!(await login.text()).includes('المكتبة المباركة'))
+if (!(await login.text()).includes('المدرسة القرآنية'))
   throw new Error('Production login page did not render the app.')
 const session = await check(`${origin}/api/auth/get-session`, 200)
 if ((await session.json()) !== null)
