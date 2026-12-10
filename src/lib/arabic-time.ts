@@ -7,19 +7,22 @@ const UNITS: ReadonlyArray<readonly [Intl.RelativeTimeFormatUnit, number]> = [
 ]
 
 /**
- * Format a millisecond timestamp as an Arabic relative-time string
- * (e.g. "قبل ٣ أيام", "غدًا", "الآن"). Uses `Intl.RelativeTimeFormat`
+ * Format a millisecond timestamp relative to `now` as an Arabic relative-time
+ * string (e.g. "قبل ٣ أيام", "غدًا", "الآن"). Uses `Intl.RelativeTimeFormat`
  * with `numeric: 'auto'` for natural phrasing.
  *
+ * `now` is an argument so that rendering never reads the clock on its own:
+ * components get it from `useClientNow`, which is `null` until hydration.
+ *
  * @param fallback Returned when the diff is below one minute. Defaults
- *   to `'الآن'` (now). Some surfaces want a contextual phrase, e.g.
- *   `'أُسند الآن'`, so they can pass it here.
+ *   to `'الآن'` (now).
  */
 export function formatArabicRelative(
   timestamp: number,
+  now: number,
   fallback: string = 'الآن',
 ): string {
-  const diffMs = timestamp - Date.now()
+  const diffMs = timestamp - now
   for (const [unit, divisor] of UNITS) {
     const diff = Math.round(diffMs / divisor)
     if (Math.abs(diff) >= 1) {

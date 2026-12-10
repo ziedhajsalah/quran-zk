@@ -3,7 +3,9 @@ import type { SurahGrade } from '~/data/grades'
 import type { Surah } from '~/data/surahs'
 import { GRADE_COLORS, GRADE_LABELS, GRADE_ORDER } from '~/data/grades'
 import { formatArabicNumber } from '~/components/home/home-formatters'
+import { formatArabicDate } from '~/lib/arabic-date'
 import { formatArabicRelative } from '~/lib/arabic-time'
+import { useClientNow } from '~/lib/use-client-now'
 
 export interface SurahGradeRowProps {
   surah: Surah
@@ -20,13 +22,14 @@ export function SurahGradeRow({
   editable = false,
   onChange,
 }: SurahGradeRowProps) {
+  const now = useClientNow()
   return (
     <Stack gap="sm">
       <Group justify="space-between" wrap="nowrap" align="flex-start">
         <Stack gap={2} style={{ minWidth: 0 }}>
           <Text fw={700}>{surah.nameAr}</Text>
           <Text c="dimmed" size="sm">
-            {`سورة رقم ${formatArabicNumber(surah.number)} • ${formatRelative(updatedAt)}`}
+            {`سورة رقم ${formatArabicNumber(surah.number)} • ${formatUpdatedAt(updatedAt, now)}`}
           </Text>
         </Stack>
         {!editable ? (
@@ -64,7 +67,8 @@ export function SurahGradeRow({
   )
 }
 
-function formatRelative(timestamp: number) {
-  const relative = formatArabicRelative(timestamp, 'الآن')
-  return relative === 'الآن' ? 'آخر تقييم الآن' : `آخر تقييم ${relative}`
+function formatUpdatedAt(timestamp: number, now: number | null) {
+  return now === null
+    ? `آخر تقييم في ${formatArabicDate(timestamp)}`
+    : `آخر تقييم ${formatArabicRelative(timestamp, now)}`
 }

@@ -2,7 +2,9 @@ import { ActionIcon, Badge, Group, Stack, Text, Tooltip } from '@mantine/core'
 import { IconCalendar, IconCheck, IconX } from '@tabler/icons-react'
 import type { Surah } from '~/data/surahs'
 import { formatArabicNumber } from '~/components/home/home-formatters'
+import { formatArabicDate } from '~/lib/arabic-date'
 import { formatArabicRelative } from '~/lib/arabic-time'
+import { useClientNow } from '~/lib/use-client-now'
 
 export interface SurahReviewRowProps {
   surah: Surah
@@ -23,14 +25,17 @@ export function SurahReviewRow({
   onClose,
   onCancel,
 }: SurahReviewRowProps) {
-  const isOverdue = dueAt !== null && dueAt < startOfTodayMs()
+  // Clock-dependent output waits for hydration so server HTML stays stable.
+  const now = useClientNow()
+  const isOverdue =
+    dueAt !== null && now !== null && dueAt < startOfUtcDay(now)
 
   return (
     <Group justify="space-between" wrap="nowrap" align="flex-start">
       <Stack gap={2} style={{ minWidth: 0 }}>
         <Text fw={700}>{surah.nameAr}</Text>
         <Text c="dimmed" size="sm">
-          {`سورة رقم ${formatArabicNumber(surah.number)} • ${formatAssignedAt(assignedAt)}`}
+          {`سورة رقم ${formatArabicNumber(surah.number)} • ${formatAssignedAt(assignedAt, now)}`}
         </Text>
         {dueAt !== null ? (
           <Badge
@@ -89,9 +94,9 @@ export function SurahReviewRow({
   )
 }
 
-function startOfTodayMs() {
-  const now = new Date()
-  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+function startOfUtcDay(timestamp: number) {
+  const date = new Date(timestamp)
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
 }
 
 // Deadlines are UTC calendar dates, independent of the viewer's timezone.
@@ -106,7 +111,8 @@ function formatDueDate(ms: number) {
   return `الاستحقاق: ${dateFormatter.format(new Date(ms))}`
 }
 
-function formatAssignedAt(timestamp: number) {
-  const relative = formatArabicRelative(timestamp, 'الآن')
-  return relative === 'الآن' ? 'أُسند الآن' : `أُسند ${relative}`
+function formatAssignedAt(timestamp: number, now: number | null) {
+  return now === null
+    ? `أُسند في ${formatArabicDate(timestamp)}`
+    : `أُسند ${formatArabicRelative(timestamp, now)}`
 }

@@ -1,6 +1,8 @@
 import { ActionIcon, Badge, Card, Group, Menu, Stack, Text } from '@mantine/core'
 import { IconDots, IconPencil, IconTrash } from '@tabler/icons-react'
+import { formatArabicDate } from '~/lib/arabic-date'
 import { formatArabicRelative } from '~/lib/arabic-time'
+import { useClientNow } from '~/lib/use-client-now'
 
 export interface StudentNoteCardProps {
   authorDisplayName: string
@@ -21,6 +23,7 @@ export function StudentNoteCard({
   onEdit,
   onDelete,
 }: StudentNoteCardProps) {
+  const now = useClientNow()
   return (
     <Card withBorder padding="md">
       <Group justify="space-between" align="flex-start" wrap="nowrap">
@@ -28,7 +31,7 @@ export function StudentNoteCard({
           <Text fw={600}>{authorDisplayName}</Text>
           <Group gap="xs">
             <Text size="xs" c="dimmed">
-              {formatArabicRelative(createdAt)}
+              {formatCreatedAt(createdAt, now)}
             </Text>
             {editedAt !== null ? (
               <Badge size="xs" variant="light" color="gray">
@@ -60,4 +63,10 @@ export function StudentNoteCard({
       <Text style={{ whiteSpace: 'pre-wrap' }}>{body}</Text>
     </Card>
   )
+}
+
+function formatCreatedAt(timestamp: number, now: number | null) {
+  return now === null
+    ? formatArabicDate(timestamp)
+    : formatArabicRelative(timestamp, now)
 }
