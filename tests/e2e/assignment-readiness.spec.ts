@@ -19,7 +19,12 @@ import {
   assignMemorization,
   listMemorization,
 } from '../../src/server/services/memorization.server'
-import { gotoApp, loginAs } from './helpers/navigation'
+import {
+  gotoApp,
+  loginAs,
+  trackHydrationErrors,
+  waitForAppReady,
+} from './helpers/navigation'
 import type { Actor } from '../../src/server/auth-guards.server'
 
 test.use({ timezoneId: 'America/Los_Angeles' })
@@ -101,6 +106,7 @@ for (const width of [390, 1280]) {
     browser,
   }, testInfo) => {
     const { student, reviewId, memorizationId } = fixtures.get(width)!
+    const hydrationErrors = trackHydrationErrors(page)
     await page.setViewportSize({ width, height: 844 })
     await page.emulateMedia({
       colorScheme: width === 1280 ? 'dark' : 'light',
@@ -279,6 +285,9 @@ for (const width of [390, 1280]) {
       .poll(() => new URL(page.url()).searchParams.get('readiness'))
       .toBe('ready')
     await page.reload()
+    // The screenshot below sets an inline caret-color on every input; if it
+    // runs before the work queue hydrates, React reports an attribute mismatch.
+    await waitForAppReady(page)
     await expect(
       page.getByRole('textbox', { name: 'جاهزية الطالب', exact: true }),
     ).toHaveValue('جاهز للتقييم')
@@ -350,6 +359,7 @@ for (const width of [390, 1280]) {
         )[0],
       ).toMatchObject({ readyAt: null, status: 'cancelled' })
     })
+    expect(hydrationErrors).toEqual([])
     const returningStudent = await browser.newContext({
       storageState: studentState,
     })

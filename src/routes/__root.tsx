@@ -3,7 +3,6 @@ import {
   Outlet,
   Scripts,
   createRootRouteWithContext,
-  useHydrated,
 } from '@tanstack/react-router'
 import {
   ColorSchemeScript,
@@ -13,7 +12,11 @@ import {
 } from '@mantine/core'
 import * as React from 'react'
 import type { QueryClient } from '@tanstack/react-query'
-import { PageNotFound } from '~/components/common'
+import {
+  AppReadyProvider,
+  PageNotFound,
+  useAppReadyState,
+} from '~/components/common'
 import { fetchAppSession } from '~/lib/auth'
 import appCss from '~/styles/app.css?url'
 import { appCssVariablesResolver, appTheme } from '~/theme'
@@ -82,15 +85,15 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  const hydrated = useHydrated()
+  const [appReady, markAppReady] = useAppReadyState()
   return (
     <html {...mantineHtmlProps} lang="ar" dir="rtl">
       <head>
         <ColorSchemeScript defaultColorScheme="auto" />
         <HeadContent />
       </head>
-      <body data-app-ready={hydrated}>
-        {children}
+      <body data-app-ready={appReady}>
+        <AppReadyProvider markReady={markAppReady}>{children}</AppReadyProvider>
         <Scripts />
       </body>
     </html>
