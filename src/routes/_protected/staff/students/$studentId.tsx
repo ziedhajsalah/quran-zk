@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import {
   Avatar,
   Box,
@@ -34,12 +34,13 @@ import * as noteFunctions from '~/server/functions/notes'
 import * as grades from '~/server/functions/grades'
 import * as reviews from '~/server/functions/reviews'
 // src/routes/_protected/staff/students/$studentId.tsx
+import { findInListQuery } from '~/lib/list-query-lookup'
 import { currentUserQuery } from '~/lib/auth-queries'
 import {
   BottomNav,
   HomeTopBar,
   createHomeDashboardData,
-  staffBottomNavItems,
+  getBottomNavItems,
 } from '~/components/home'
 import { SurahGradeList } from '~/components/surahs/SurahGradeList'
 import { AddSurahDrawer } from '~/components/surahs/AddSurahDrawer'
@@ -51,6 +52,7 @@ import { AddNoteDrawer } from '~/components/staff/AddNoteDrawer'
 import { DeleteNoteDialog } from '~/components/staff/DeleteNoteDialog'
 import { getSurah } from '~/data/surahs'
 import { formatArabicNumber } from '~/components/home/home-formatters'
+import { NotFoundState } from '~/components/common'
 
 export const Route = createFileRoute('/_protected/staff/students/$studentId')({
   validateSearch: (
@@ -69,15 +71,36 @@ export const Route = createFileRoute('/_protected/staff/students/$studentId')({
         : 'reviews',
   }),
   loader: async ({ context, params }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(studentsQuery()),
+    const [student] = await Promise.all([
+      findInListQuery(
+        context.queryClient,
+        studentsQuery(),
+        (candidate) => candidate.id === params.studentId,
+      ),
       context.queryClient.ensureQueryData(gradesQuery(params.studentId)),
       context.queryClient.ensureQueryData(reviewsQuery(params.studentId)),
       context.queryClient.ensureQueryData(notesQuery(params.studentId)),
     ])
+    // Only active students are listed; others have no page to act on.
+    if (!student) throw notFound()
   },
+  notFoundComponent: StudentNotFound,
   component: StaffStudentGradingPage,
 })
+
+function StudentNotFound() {
+  return (
+    <NotFoundState
+      title="الطالب غير موجود"
+      message="لم نجد طالبًا نشطًا بهذا الرابط. ربما حُذف حسابه أو أُوقف."
+      action={
+        <Button component={Link} to="/staff/students">
+          العودة إلى الطلاب
+        </Button>
+      }
+    />
+  )
+}
 
 function StaffStudentGradingPage() {
   const theme = useMantineTheme()
@@ -217,6 +240,9 @@ function StaffStudentGradingPage() {
     }
   }
 
+  // The student can be disabled or removed while this page is open.
+  if (!student) return <StudentNotFound />
+
   return (
     <Box
       style={{
@@ -224,10 +250,7 @@ function StaffStudentGradingPage() {
         minHeight: '100vh',
       }}
     >
-      <HomeTopBar
-        brandMarkText={homeDashboardData.brandMarkText}
-        brandName={homeDashboardData.brandName}
-      />
+      <HomeTopBar brandName={homeDashboardData.brandName} />
 
       <Container
         size="xl"
@@ -238,17 +261,21 @@ function StaffStudentGradingPage() {
         <Stack gap="xl">
           <Group wrap="nowrap" align="flex-start">
             <Avatar color="primary" radius="xl" size={56}>
-              {getInitials(student?.displayName ?? '')}
+              {getInitials(student.displayName)}
             </Avatar>
             <Stack gap={4} style={{ minWidth: 0 }}>
               <Text c="var(--app-accent-text)" fw={700} size="sm">
                 تقييم الطالب
               </Text>
-              <Title order={1} lineClamp={1}>
-                {student?.displayName ?? 'طالب غير معروف'}
+              <Title
+                order={1}
+                fz={{ base: 'h2', sm: 'h1' }}
+                style={{ overflowWrap: 'anywhere' }}
+              >
+                {student.displayName}
               </Title>
               <Text c="dimmed" size="sm">
-                {student?.username ? `@${student.username}` : ''}
+                {`@${student.username}`}
               </Text>
             </Stack>
           </Group>
@@ -451,7 +478,7 @@ function StaffStudentGradingPage() {
         onConfirm={handleDeleteNote}
       />
 
-      <BottomNav activeItemId="students" items={staffBottomNavItems} />
+      <BottomNav activeItemId="students" items={getBottomNavItems(me)} />
     </Box>
   )
 }

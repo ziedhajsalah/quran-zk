@@ -16,6 +16,7 @@ import * as reviews from '~/server/functions/reviews'
 import * as notes from '~/server/functions/notes'
 import * as workQueue from '~/server/functions/work-queue'
 import * as teacherDashboard from '~/server/functions/teacher-dashboard'
+import * as accounts from '~/server/functions/accounts'
 
 export const workQueueQuery = (
   filters: WorkFilters,
@@ -32,6 +33,11 @@ export const teacherDashboardQuery = () =>
     queryFn: () => teacherDashboard.summary(),
   })
 
+export const usersQuery = () =>
+  queryOptions({
+    queryKey: ['users'],
+    queryFn: () => accounts.listUsers(),
+  })
 export const studentsQuery = () =>
   queryOptions({
     queryKey: ['students'],

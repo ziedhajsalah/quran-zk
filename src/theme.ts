@@ -1,6 +1,7 @@
 import {
   DEFAULT_THEME,
   createTheme,
+  darken,
 } from '@mantine/core'
 import type {
   CSSVariablesResolver,
@@ -320,6 +321,39 @@ export const mantineThemeOverrides: MantineThemeOverride = {
 
 export const appTheme = createTheme(mantineThemeOverrides)
 
+// Status badges and alerts use the "light" variant, whose text is shade 6 by
+// default: about 2.3:1 on its own tint. Shade 9, darkened where even that falls
+// short, keeps the text at AA (4.5:1) on the tint.
+const lightVariantDarkening = {
+  red: 0,
+  teal: 0.06,
+  blue: 0,
+  green: 0.12,
+  orange: 0.13,
+  yellow: 0.28,
+} as const
+export const lightVariantColors = Object.keys(
+  lightVariantDarkening,
+) as Array<keyof typeof lightVariantDarkening>
+function lightVariantTextColors(theme: Parameters<CSSVariablesResolver>[0]) {
+  return Object.fromEntries(
+    lightVariantColors.map((name) => [
+      `--mantine-color-${name}-light-color`,
+      darken(theme.colors[name][9], lightVariantDarkening[name]),
+    ]),
+  )
+}
+
+// Destructive buttons and error text default to red shade 6, about 3.3:1
+// against white; shade 9 keeps both at AA.
+function dangerColors(theme: Parameters<CSSVariablesResolver>[0]) {
+  return {
+    '--mantine-color-red-filled': theme.colors.red[9],
+    '--mantine-color-red-filled-hover': darken(theme.colors.red[9], 0.1),
+    '--mantine-color-error': theme.colors.red[9],
+  }
+}
+
 // Text semantics are independent of the gray ramp used for borders/disabled UI.
 export const appCssVariablesResolver: CSSVariablesResolver = (theme) => ({
   variables: {},
@@ -332,6 +366,8 @@ export const appCssVariablesResolver: CSSVariablesResolver = (theme) => ({
     // Gray light/subtle variants (buttons, badges, action icons) otherwise use
     // gray[6], the outlineVariant border shade, as their text color.
     '--mantine-color-gray-light-color': semanticColors.onSurfaceVariant,
+    ...lightVariantTextColors(theme),
+    ...dangerColors(theme),
   },
   dark: {
     '--mantine-color-dimmed': theme.colors.dark[1],

@@ -18,6 +18,7 @@ import { Route as ProtectedProfileRouteImport } from './routes/_protected/profil
 import { Route as ProtectedStaffRouteRouteImport } from './routes/_protected/staff/route'
 import { Route as ProtectedSurahsRouteImport } from './routes/_protected/surahs'
 import { Route as ProtectedAdminResetPasswordRouteImport } from './routes/_protected/admin/reset-password'
+import { Route as ProtectedAdminUsersRouteImport } from './routes/_protected/admin/users'
 import { Route as ProtectedStaffWorkRouteImport } from './routes/_protected/staff/work'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ProtectedStaffStudentsIndexRouteImport } from './routes/_protected/staff/students/index'
@@ -68,6 +69,11 @@ const ProtectedAdminResetPasswordRoute =
     path: '/reset-password',
     getParentRoute: () => ProtectedAdminRouteRoute,
   } as any)
+const ProtectedAdminUsersRoute = ProtectedAdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => ProtectedAdminRouteRoute,
+} as any)
 const ProtectedStaffWorkRoute = ProtectedStaffWorkRouteImport.update({
   id: '/work',
   path: '/work',
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProtectedProfileRoute
   '/surahs': typeof ProtectedSurahsRoute
   '/admin/reset-password': typeof ProtectedAdminResetPasswordRoute
+  '/admin/users': typeof ProtectedAdminUsersRoute
   '/staff/work': typeof ProtectedStaffWorkRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/staff/students/$studentId': typeof ProtectedStaffStudentsStudentIdRoute
@@ -114,6 +121,7 @@ export interface FileRoutesByTo {
   '/surahs': typeof ProtectedSurahsRoute
   '/': typeof ProtectedIndexRoute
   '/admin/reset-password': typeof ProtectedAdminResetPasswordRoute
+  '/admin/users': typeof ProtectedAdminUsersRoute
   '/staff/work': typeof ProtectedStaffWorkRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/staff/students/$studentId': typeof ProtectedStaffStudentsStudentIdRoute
@@ -130,6 +138,7 @@ export interface FileRoutesById {
   '/_protected/surahs': typeof ProtectedSurahsRoute
   '/_protected/': typeof ProtectedIndexRoute
   '/_protected/admin/reset-password': typeof ProtectedAdminResetPasswordRoute
+  '/_protected/admin/users': typeof ProtectedAdminUsersRoute
   '/_protected/staff/work': typeof ProtectedStaffWorkRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_protected/staff/students/$studentId': typeof ProtectedStaffStudentsStudentIdRoute
@@ -146,6 +155,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/surahs'
     | '/admin/reset-password'
+    | '/admin/users'
     | '/staff/work'
     | '/api/auth/$'
     | '/staff/students/$studentId'
@@ -160,6 +170,7 @@ export interface FileRouteTypes {
     | '/surahs'
     | '/'
     | '/admin/reset-password'
+    | '/admin/users'
     | '/staff/work'
     | '/api/auth/$'
     | '/staff/students/$studentId'
@@ -175,6 +186,7 @@ export interface FileRouteTypes {
     | '/_protected/surahs'
     | '/_protected/'
     | '/_protected/admin/reset-password'
+    | '/_protected/admin/users'
     | '/_protected/staff/work'
     | '/api/auth/$'
     | '/_protected/staff/students/$studentId'
@@ -253,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedAdminResetPasswordRouteImport
       parentRoute: typeof ProtectedAdminRouteRoute
     }
+    '/_protected/admin/users': {
+      id: '/_protected/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof ProtectedAdminUsersRouteImport
+      parentRoute: typeof ProtectedAdminRouteRoute
+    }
     '/_protected/staff/work': {
       id: '/_protected/staff/work'
       path: '/work'
@@ -286,10 +305,12 @@ declare module '@tanstack/react-router' {
 
 interface ProtectedAdminRouteRouteChildren {
   ProtectedAdminResetPasswordRoute: typeof ProtectedAdminResetPasswordRoute
+  ProtectedAdminUsersRoute: typeof ProtectedAdminUsersRoute
 }
 
 const ProtectedAdminRouteRouteChildren: ProtectedAdminRouteRouteChildren = {
   ProtectedAdminResetPasswordRoute: ProtectedAdminResetPasswordRoute,
+  ProtectedAdminUsersRoute: ProtectedAdminUsersRoute,
 }
 
 const ProtectedAdminRouteRouteWithChildren =

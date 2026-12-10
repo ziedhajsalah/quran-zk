@@ -16,20 +16,25 @@ import { staffBottomNavItems } from './bottom-nav-items'
 import { HomeTopBar } from './HomeTopBar'
 import { createHomeDashboardData } from './home-dashboard.fixtures'
 import { formatArabicNumber as number } from './home-formatters'
+import type { BottomNavItem } from './home-dashboard.types'
 import type { TeacherDashboardData } from '~/lib/teacher-dashboard'
+import {
+  formatArabicCount,
+  overdueMemorizationCount,
+  overdueReviewCount,
+  surahsNeedingReviewCount,
+} from '~/lib/arabic-plural'
 import { defaultWorkFilters } from '~/lib/work-queue'
-
-const date = new Intl.DateTimeFormat('ar', {
-  dateStyle: 'medium',
-  timeZone: 'UTC',
-})
+import { arabicDate as date } from '~/lib/arabic-date'
 
 export function TeacherDashboard({
   displayName,
   data,
+  navItems = staffBottomNavItems,
 }: {
   displayName: string
   data: TeacherDashboardData
+  navItems?: Array<BottomNavItem>
 }) {
   const theme = useMantineTheme()
   const chrome = createHomeDashboardData(displayName)
@@ -51,10 +56,7 @@ export function TeacherDashboard({
         minHeight: '100vh',
       }}
     >
-      <HomeTopBar
-        brandName={chrome.brandName}
-        brandMarkText={chrome.brandMarkText}
-      />
+      <HomeTopBar brandName={chrome.brandName} />
       <Container
         component="main"
         size="xl"
@@ -145,18 +147,26 @@ export function TeacherDashboard({
                         <Group gap="xs">
                           {student.overdueCount > 0 ? (
                             <Badge color="orange" variant="light">
-                              {number(student.overdueCount)} مراجعات متأخرة
+                              {formatArabicCount(
+                                student.overdueCount,
+                                overdueReviewCount,
+                              )}
                             </Badge>
                           ) : null}
                           {student.overdueMemorizationCount > 0 ? (
                             <Badge color="red" variant="light">
-                              {number(student.overdueMemorizationCount)} واجبات
-                              حفظ متأخرة
+                              {formatArabicCount(
+                                student.overdueMemorizationCount,
+                                overdueMemorizationCount,
+                              )}
                             </Badge>
                           ) : null}
                           {student.forgottenCount > 0 ? (
                             <Badge color="yellow" variant="light">
-                              {number(student.forgottenCount)} سور تحتاج مراجعة
+                              {formatArabicCount(
+                                student.forgottenCount,
+                                surahsNeedingReviewCount,
+                              )}
                             </Badge>
                           ) : null}
                         </Group>
@@ -213,7 +223,7 @@ export function TeacherDashboard({
           </Stack>
         </Stack>
       </Container>
-      <BottomNav activeItemId="home" items={staffBottomNavItems} />
+      <BottomNav activeItemId="home" items={navItems} />
     </Box>
   )
 }

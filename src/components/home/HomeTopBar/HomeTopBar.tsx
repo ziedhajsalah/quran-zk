@@ -4,13 +4,9 @@ import { getHomeThemeTokens } from '../home-theme'
 
 interface HomeTopBarProps {
   brandName: string
-  brandMarkText: string
 }
 
-export function HomeTopBar({
-  brandName,
-  brandMarkText,
-}: HomeTopBarProps) {
+export function HomeTopBar({ brandName }: HomeTopBarProps) {
   const theme = useMantineTheme()
   const homeTokens = getHomeThemeTokens(theme)
 
@@ -47,9 +43,6 @@ export function HomeTopBar({
               }}
             >
               {brandName}
-            </Text>
-            <Text size="xs" c={theme.other.semanticColors.onSurfaceVariant}>
-              {brandMarkText}
             </Text>
           </Box>
         </Group>

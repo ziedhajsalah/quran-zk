@@ -37,9 +37,12 @@ export function createAuth(db: Database, config: AuthEnvironment) {
       enabled: true,
       window: 60,
       max: 100,
+      // Failed sign-ins are limited per IP and per account by limitSignIn.
+      // This coarse cap also counts successes, so it must fit a whole class
+      // signing in from one school network.
       customRules: {
-        '/sign-in/username': { window: 60, max: 30 },
-        '/sign-in/email': { window: 60, max: 30 },
+        '/sign-in/username': { window: 60, max: 100 },
+        '/sign-in/email': { window: 60, max: 100 },
       },
       customStorage: {
         consume: (key, rule) =>

@@ -20,13 +20,14 @@ import { createHomeDashboardData } from './home-dashboard.fixtures'
 import { formatArabicNumber as number } from './home-formatters'
 import type { MemorizationRow } from '~/lib/memorization'
 import type { StudentDashboardSummary } from './student-dashboard'
+import {
+  formatArabicCount,
+  openMemorizationCount,
+  openReviewCount,
+} from '~/lib/arabic-plural'
 import { GRADE_COLORS, GRADE_LABELS, GRADE_ORDER } from '~/data/grades'
 import { getSurah } from '~/data/surahs'
-
-const date = new Intl.DateTimeFormat('ar', {
-  dateStyle: 'medium',
-  timeZone: 'UTC',
-})
+import { arabicDate as date } from '~/lib/arabic-date'
 
 export function StudentDashboard({
   studentName,
@@ -46,10 +47,7 @@ export function StudentDashboard({
         minHeight: '100vh',
       }}
     >
-      <HomeTopBar
-        brandMarkText={chrome.brandMarkText}
-        brandName={chrome.brandName}
-      />
+      <HomeTopBar brandName={chrome.brandName} />
       <Container
         component="main"
         size="xl"
@@ -110,7 +108,10 @@ export function StudentDashboard({
                     <Group justify="space-between">
                       <Title order={2}>ماذا أحفظ؟</Title>
                       <Badge>
-                        {number(memorization.length)} واجبات حفظ مفتوحة
+                        {formatArabicCount(
+                          memorization.length,
+                          openMemorizationCount,
+                        )}
                       </Badge>
                     </Group>
                     {memorization.length === 0 ? (
@@ -144,7 +145,10 @@ export function StudentDashboard({
                     <Group justify="space-between">
                       <Title order={2}>ماذا أراجع اليوم؟</Title>
                       <Badge>
-                        {number(summary.reviewCount)} مراجعات مفتوحة
+                        {formatArabicCount(
+                          summary.reviewCount,
+                          openReviewCount,
+                        )}
                       </Badge>
                     </Group>
                     {summary.reviewCount === 0 ? (

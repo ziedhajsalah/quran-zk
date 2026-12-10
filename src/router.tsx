@@ -2,6 +2,7 @@ import { createRouter } from '@tanstack/react-router'
 import { QueryClient } from '@tanstack/react-query'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 import { routeTree } from './routeTree.gen'
+import { PageNotFound } from './components/common'
 
 export function getRouter() {
   const queryClient = new QueryClient({
@@ -15,7 +16,7 @@ export function getRouter() {
     scrollRestoration: true,
     defaultPreloadStaleTime: 30_000,
     defaultErrorComponent: () => <p>تعذر تحميل الصفحة. حاول مرة أخرى.</p>,
-    defaultNotFoundComponent: () => <p>الصفحة غير موجودة</p>,
+    defaultNotFoundComponent: PageNotFound,
   })
 
   setupRouterSsrQueryIntegration({ router, queryClient })

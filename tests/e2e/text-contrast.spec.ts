@@ -164,8 +164,8 @@ for (const scheme of schemes) {
       )
       // The top bar and bottom nav stay light glass in both schemes.
       await check(
-        page.locator('header').getByText('قر', { exact: true }),
-        'top bar brand mark',
+        page.locator('header').getByText('المدرسة القرآنية', { exact: true }),
+        'top bar brand name',
       )
       await check(
         page.getByText('الملف الشخصي', { exact: true }),

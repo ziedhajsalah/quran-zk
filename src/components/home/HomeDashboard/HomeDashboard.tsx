@@ -27,10 +27,7 @@ export function HomeDashboard({
         minHeight: '100vh',
       }}
     >
-      <HomeTopBar
-        brandMarkText={data.brandMarkText}
-        brandName={data.brandName}
-      />
+      <HomeTopBar brandName={data.brandName} />
 
       <Container
         size="xl"

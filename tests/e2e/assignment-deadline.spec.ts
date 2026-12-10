@@ -153,8 +153,10 @@ for (const width of [390, 1280]) {
     const card = page
       .getByRole('article')
       .filter({ hasText: `@${student.username}` })
-    await expect(card.getByText(/مراجعات متأخرة/)).toBeVisible()
-    await expect(card.getByText(/واجبات حفظ متأخرة/)).toBeVisible()
+    await expect(card.getByText('مراجعة متأخرة', { exact: true })).toBeVisible()
+    await expect(
+      card.getByText('واجب حفظ متأخر', { exact: true }),
+    ).toBeVisible()
     for (const kind of kinds) {
       const original = await assignment(student.id, kind)
       await gotoApp(page, `/staff/students/${student.id}?tab=${tabFor(kind)}`)
@@ -237,8 +239,12 @@ for (const width of [390, 1280]) {
       await expect(dialog).not.toBeVisible()
       await page.getByRole('link', { name: 'الرئيسية', exact: true }).click()
       if (kind === 'review') {
-        await expect(card.getByText(/مراجعات متأخرة/)).toHaveCount(0)
-        await expect(card.getByText(/واجبات حفظ متأخرة/)).toBeVisible()
+        await expect(
+          card.getByText('مراجعة متأخرة', { exact: true }),
+        ).toHaveCount(0)
+        await expect(
+          card.getByText('واجب حفظ متأخر', { exact: true }),
+        ).toBeVisible()
       } else await expect(card).toHaveCount(0)
     }
     const studentContext = await browser.newContext({
@@ -249,7 +255,7 @@ for (const width of [390, 1280]) {
       const studentPage = await studentContext.newPage()
       await loginAs(studentPage, student.username, password)
       const date = new Intl.DateTimeFormat('ar', {
-        dateStyle: 'medium',
+        dateStyle: 'long',
         timeZone: 'UTC',
       }).format(future)
       await expect(

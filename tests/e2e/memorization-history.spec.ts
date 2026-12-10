@@ -125,7 +125,7 @@ for (const width of [390, 1280]) {
         .getByRole('article'),
     ).toHaveCount(20)
     const date = new Intl.DateTimeFormat('ar', {
-      dateStyle: 'medium',
+      dateStyle: 'long',
       timeZone: 'UTC',
     }).format(closedAt)
     await expect(

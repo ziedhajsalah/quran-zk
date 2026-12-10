@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { TeacherDashboard } from '~/components/home/TeacherDashboard'
+import { getBottomNavItems } from '~/components/home/bottom-nav-items'
 import { StudentDashboard } from '~/components/home/StudentDashboard'
 import { summarizeStudentDashboard } from '~/components/home/student-dashboard'
 import { currentUserQuery } from '~/lib/auth-queries'
@@ -53,5 +54,11 @@ function StudentHome() {
 function StaffHome() {
   const { data: me } = useSuspenseQuery(currentUserQuery)
   const { data } = useSuspenseQuery(teacherDashboardQuery())
-  return <TeacherDashboard displayName={me.displayName} data={data} />
+  return (
+    <TeacherDashboard
+      displayName={me.displayName}
+      data={data}
+      navItems={getBottomNavItems(me)}
+    />
+  )
 }

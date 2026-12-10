@@ -3,6 +3,7 @@ import { IconCalendar, IconCheck, IconX } from '@tabler/icons-react'
 import type { Surah } from '~/data/surahs'
 import { formatArabicNumber } from '~/components/home/home-formatters'
 import { formatArabicRelative } from '~/lib/arabic-time'
+import { arabicDate as dateFormatter } from '~/lib/arabic-date'
 
 export interface SurahReviewRowProps {
   surah: Surah
@@ -93,14 +94,6 @@ function startOfTodayMs() {
   const now = new Date()
   return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
 }
-
-// Deadlines are UTC calendar dates, independent of the viewer's timezone.
-const dateFormatter = new Intl.DateTimeFormat('ar', {
-  timeZone: 'UTC',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-})
 
 function formatDueDate(ms: number) {
   return `الاستحقاق: ${dateFormatter.format(new Date(ms))}`

@@ -72,6 +72,7 @@ export function AddSurahDrawer({
       size="80%"
       title="إضافة سورة"
       padding="lg"
+      closeButtonProps={{ 'aria-label': 'إغلاق إضافة سورة' }}
     >
       <Stack gap="md">
         {!selected ? (

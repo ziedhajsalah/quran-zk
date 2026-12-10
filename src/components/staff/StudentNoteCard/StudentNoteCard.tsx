@@ -39,7 +39,7 @@ export function StudentNoteCard({
         </Stack>
 
         {isAuthor ? (
-          <Menu position="bottom-end" withinPortal>
+          <Menu position="bottom-end" withinPortal withInitialFocusPlaceholder={false}>
             <Menu.Target>
               <ActionIcon variant="subtle" color="gray" aria-label="خيارات">
                 <IconDots size={18} />
@@ -49,7 +49,7 @@ export function StudentNoteCard({
               <Menu.Item leftSection={<IconPencil size={16} />} onClick={onEdit}>
                 تعديل
               </Menu.Item>
-              <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={onDelete}>
+              <Menu.Item color="var(--mantine-color-red-text)" leftSection={<IconTrash size={16} />} onClick={onDelete}>
                 حذف
               </Menu.Item>
             </Menu.Dropdown>

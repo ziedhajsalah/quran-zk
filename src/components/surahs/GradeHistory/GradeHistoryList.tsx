@@ -2,12 +2,7 @@ import { Badge, Card, Group, Stack, Text, Title } from '@mantine/core'
 import type { GradeHistoryRow } from '~/lib/grade-history'
 import { GRADE_COLORS, GRADE_LABELS } from '~/data/grades'
 import { getSurah } from '~/data/surahs'
-
-const date = new Intl.DateTimeFormat('ar', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'UTC',
-})
+import { arabicDateTime as date } from '~/lib/arabic-date'
 
 export function GradeHistoryList({
   rows,

@@ -25,7 +25,13 @@ import {
   createHomeDashboardData,
   getBottomNavItems,
 } from '~/components/home'
+import { ChangePasswordForm } from '~/components/profile/ChangePasswordForm'
+import { roleLabels } from '~/lib/accounts'
 import { authClient } from '~/lib/auth-client'
+import {
+  changePasswordErrorMessage,
+  changePasswordErrorMessages,
+} from '~/lib/auth-errors'
 import { currentUserQuery } from '~/lib/auth-queries'
 import { getInitials } from '~/utils/getInitials'
 
@@ -46,14 +52,26 @@ function ProfilePage() {
       window.location.assign('/login')
     }
   }
+  // Signs other devices out; this one gets a fresh session cookie.
+  async function handleChangePassword(input: {
+    currentPassword: string
+    newPassword: string
+  }) {
+    const result = await authClient
+      .changePassword({ ...input, revokeOtherSessions: true })
+      .catch(() => {
+        throw new Error(changePasswordErrorMessages.generic)
+      })
+    if (result.error) throw new Error(changePasswordErrorMessage(result.error))
+  }
   const homeDashboardData = useMemo(
     () => createHomeDashboardData(currentUser.displayName),
     [currentUser.displayName],
   )
-  const roleLabels =
+  const roleNames =
     currentUser.roles.length > 0
-      ? currentUser.roles.map(getRoleLabel)
-      : ['طالب']
+      ? currentUser.roles.map((role) => roleLabels[role])
+      : [roleLabels.student]
   const profileFields = [
     {
       label: 'الاسم الكامل',
@@ -80,10 +98,7 @@ function ProfilePage() {
         minHeight: '100vh',
       }}
     >
-      <HomeTopBar
-        brandMarkText={homeDashboardData.brandMarkText}
-        brandName={homeDashboardData.brandName}
-      />
+      <HomeTopBar brandName={homeDashboardData.brandName} />
 
       <Container
         size="xl"
@@ -133,7 +148,7 @@ function ProfilePage() {
                   </Text>
 
                   <Group gap="xs">
-                    {roleLabels.map((role) => (
+                    {roleNames.map((role) => (
                       <Badge
                         key={role}
                         color="primary"
@@ -165,6 +180,11 @@ function ProfilePage() {
                   إدارة الطلاب
                 </Anchor>
               ) : null}
+              {currentUser.isAdmin ? (
+                <Anchor component={Link} to="/admin/users" fw={700}>
+                  إدارة الحسابات
+                </Anchor>
+              ) : null}
 
               <Divider />
 
@@ -179,17 +199,19 @@ function ProfilePage() {
               </Button>
             </Stack>
           </Paper>
+
+          <Paper
+            withBorder
+            radius="xl"
+            p={{ base: 'lg', sm: 'xl' }}
+            shadow="sm"
+          >
+            <ChangePasswordForm onSubmit={handleChangePassword} />
+          </Paper>
         </Stack>
       </Container>
 
       <BottomNav activeItemId="profile" items={getBottomNavItems(currentUser)} />
     </Box>
   )
-}
-
-function getRoleLabel(role: string) {
-  if (role === 'admin') return 'مشرف'
-  if (role === 'teacher') return 'معلم'
-  if (role === 'student') return 'طالب'
-  return role
 }

@@ -13,7 +13,12 @@ vi.mock('../../src/server/runtime.server', () => ({
   },
 }))
 vi.mock('../../src/server/sign-in-limit.server', () => ({
-  limitSignIn: calls.limiter,
+  withSignInLimit: async (
+    _db: unknown,
+    _config: unknown,
+    request: Request,
+    handle: (request: Request) => Promise<Response>,
+  ) => ((await calls.limiter(request)) as Response | null) ?? handle(request),
 }))
 
 beforeEach(() => {

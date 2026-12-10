@@ -1,6 +1,8 @@
-import { createFileRoute, useHydrated } from '@tanstack/react-router'
+import { Link, createFileRoute, useHydrated } from '@tanstack/react-router'
 import {
   Alert,
+  Anchor,
+  Box,
   Button,
   Container,
   CopyButton,
@@ -10,13 +12,32 @@ import {
   Text,
   TextInput,
   Title,
+  useMantineTheme,
 } from '@mantine/core'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import * as React from 'react'
+import {
+  BottomNav,
+  HomeTopBar,
+  createHomeDashboardData,
+  getBottomNavItems,
+} from '~/components/home'
+import { currentUserQuery } from '~/lib/auth-queries'
 import { extractActionErrorMessage } from '~/lib/action-errors'
 import { useAppMutation } from '~/lib/queries'
+import { formatArabicCount, minuteCount } from '~/lib/arabic-plural'
 import * as resetCodes from '~/server/functions/reset-codes'
 
+type ResetPasswordSearch = {
+  /** Prefills the form when the admin comes from an account's menu. */
+  identifier?: string
+}
+
 export const Route = createFileRoute('/_protected/admin/reset-password')({
+  validateSearch: (search): ResetPasswordSearch => ({
+    identifier:
+      typeof search.identifier === 'string' ? search.identifier : undefined,
+  }),
   component: AdminResetPasswordPage,
 })
 
@@ -26,9 +47,12 @@ type IssuedCode = {
 }
 
 function AdminResetPasswordPage() {
+  const theme = useMantineTheme()
   const hydrated = useHydrated()
+  const search = Route.useSearch()
+  const { data: me } = useSuspenseQuery(currentUserQuery)
   const issue = useAppMutation(resetCodes.adminIssue, [])
-  const [identifier, setIdentifier] = React.useState('')
+  const [identifier, setIdentifier] = React.useState(search.identifier ?? '')
   const [loading, setLoading] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
   const [issued, setIssued] = React.useState<IssuedCode | null>(null)
@@ -62,58 +86,79 @@ function AdminResetPasswordPage() {
   }
 
   return (
-    <Container size="xs" py="xl">
-      <Paper withBorder radius="xl" p="xl" shadow="sm">
-        <Stack gap="lg">
-          <div>
-            <Title order={1}>إعادة تعيين كلمة مرور مستخدم</Title>
-            <Text c="dimmed" mt="xs">
-              أدخل البريد الإلكتروني أو اسم المستخدم الخاص بالمستخدم ليصدر له
-              رمز إعادة تعيين صالح لمدة محدودة.
-            </Text>
-          </div>
+    <Box
+      style={{
+        backgroundColor: theme.other.semanticColors.background,
+        minHeight: '100vh',
+      }}
+    >
+      <HomeTopBar
+        brandName={createHomeDashboardData(me.displayName).brandName}
+      />
+      <Container
+        component="main"
+        size="xs"
+        py="xl"
+        style={{ paddingBottom: '9rem' }}
+      >
+        <Stack gap="md">
+          <Anchor component={Link} to="/admin/users" fw={700}>
+            العودة إلى الحسابات
+          </Anchor>
+          <Paper withBorder radius="xl" p="xl" shadow="sm">
+            <Stack gap="lg">
+              <div>
+                <Title order={1}>إعادة تعيين كلمة مرور مستخدم</Title>
+                <Text c="dimmed" mt="xs">
+                  أدخل البريد الإلكتروني أو اسم المستخدم الخاص بالمستخدم ليصدر
+                  له رمز إعادة تعيين صالح لمدة محدودة.
+                </Text>
+              </div>
 
-          {issued ? (
-            <IssuedCodeBlock
-              issued={issued}
-              onIssueAnother={handleIssueAnother}
-            />
-          ) : (
-            <>
-              {errorMessage ? (
-                <Alert color="red" title="تعذر إصدار الرمز">
-                  {errorMessage}
-                </Alert>
-              ) : null}
+              {issued ? (
+                <IssuedCodeBlock
+                  issued={issued}
+                  onIssueAnother={handleIssueAnother}
+                />
+              ) : (
+                <>
+                  {errorMessage ? (
+                    <Alert color="red" title="تعذر إصدار الرمز">
+                      {errorMessage}
+                    </Alert>
+                  ) : null}
 
-              <form onSubmit={handleSubmit}>
-                <Stack gap="md">
-                  <TextInput
-                    disabled={!hydrated}
-                    label="البريد الإلكتروني أو اسم المستخدم"
-                    placeholder="name@example.com أو username"
-                    value={identifier}
-                    onChange={(event) =>
-                      setIdentifier(event.currentTarget.value)
-                    }
-                    required
-                  />
+                  <form onSubmit={handleSubmit}>
+                    <Stack gap="md">
+                      <TextInput
+                        disabled={!hydrated}
+                        label="البريد الإلكتروني أو اسم المستخدم"
+                        placeholder="name@example.com أو username"
+                        value={identifier}
+                        onChange={(event) =>
+                          setIdentifier(event.currentTarget.value)
+                        }
+                        required
+                      />
 
-                  <Button
-                    disabled={!hydrated}
-                    type="submit"
-                    loading={loading}
-                    fullWidth
-                  >
-                    إصدار الرمز
-                  </Button>
-                </Stack>
-              </form>
-            </>
-          )}
+                      <Button
+                        disabled={!hydrated}
+                        type="submit"
+                        loading={loading}
+                        fullWidth
+                      >
+                        إصدار الرمز
+                      </Button>
+                    </Stack>
+                  </form>
+                </>
+              )}
+            </Stack>
+          </Paper>
         </Stack>
-      </Paper>
-    </Container>
+      </Container>
+      <BottomNav activeItemId="admin" items={getBottomNavItems(me)} />
+    </Box>
   )
 }
 
@@ -187,5 +232,5 @@ function formatExpiration(expiresAt: number) {
     minute: '2-digit',
   })
   const minutesLeft = Math.max(0, Math.round((expiresAt - Date.now()) / 60000))
-  return `${time} (بعد ${minutesLeft} دقيقة)`
+  return `${time} (بعد ${formatArabicCount(minutesLeft, minuteCount)})`
 }

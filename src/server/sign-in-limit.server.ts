@@ -4,11 +4,19 @@ import {
   consumeRateLimit,
   pruneRateLimits,
   rateLimitKey,
+  refundRateLimit,
 } from './rate-limit.server'
+import type { RateLimitSlot } from './rate-limit.server'
 import type { Database } from './db.server'
 import type { AuthEnvironment } from './auth.server'
 
-function denied(retryAfter: number) {
+const SIGN_IN_PATHS = ['/api/auth/sign-in/username', '/api/auth/sign-in/email']
+const IP_RULE = { window: 60, max: 30 }
+const ACCOUNT_RULE = { window: 300, max: 5 }
+
+type SignInCheck = { refused: Response | null; slots: Array<RateLimitSlot> }
+
+function tooMany(retryAfter: number) {
   return Response.json(
     { message: 'محاولات كثيرة. حاول مرة أخرى لاحقاً.' },
     {
@@ -17,57 +25,114 @@ function denied(retryAfter: number) {
     },
   )
 }
+function foreignOrigin() {
+  return Response.json(
+    { message: 'غير مصرح لك بهذه العملية.', code: 'INVALID_ORIGIN' },
+    { status: 403 },
+  )
+}
+
+export function isSignInRequest(request: Request) {
+  return (
+    request.method === 'POST' &&
+    SIGN_IN_PATHS.includes(new URL(request.url).pathname)
+  )
+}
+
+// Cloudflare overwrites this header; never trust caller-controlled forwarded IP headers.
+function clientIp(request: Request) {
+  return request.headers.get('cf-connecting-ip') ?? 'unknown'
+}
+async function accountKey(
+  db: Database,
+  config: AuthEnvironment,
+  request: Request,
+) {
+  let body: unknown
+  try {
+    body = await request.clone().json()
+  } catch (error) {
+    if (error instanceof SyntaxError) return null
+    throw error
+  }
+  if (typeof body !== 'object' || body === null) return null
+  const fields = body as Record<string, unknown>
+  const path = new URL(request.url).pathname
+  const identifier = fields[path.endsWith('/username') ? 'username' : 'email']
+  if (typeof identifier !== 'string' || identifier.length > 320) return null
+  const normalized = identifier.trim().toLowerCase()
+  const existing = (
+    await db
+      .select({ id: user.id })
+      .from(user)
+      .where(or(eq(user.username, normalized), eq(user.email, normalized)))
+      .limit(1)
+  ).at(0)
+  return rateLimitKey(
+    config.BETTER_AUTH_SECRET,
+    'sign-in-account-ip',
+    `${clientIp(request)}:${existing ? `id:${existing.id}` : `input:${normalized}`}`,
+  )
+}
+
+/**
+ * Applies the per-IP and per-account sign-in limits and reports the slots it
+ * used. Requests from a foreign origin are refused before any counter changes,
+ * so other sites can neither guess passwords around the limits nor lock
+ * accounts out.
+ */
+async function checkSignIn(
+  db: Database,
+  config: AuthEnvironment,
+  request: Request,
+): Promise<SignInCheck> {
+  if (!isSignInRequest(request)) return { refused: null, slots: [] }
+  if (
+    request.headers.has('origin') &&
+    request.headers.get('origin') !== new URL(config.SITE_URL).origin
+  )
+    return { refused: foreignOrigin(), slots: [] }
+  await pruneRateLimits(db)
+  const ipKey = rateLimitKey(
+    config.BETTER_AUTH_SECRET,
+    'sign-in-ip',
+    clientIp(request),
+  )
+  const ipResult = await consumeRateLimit(db, ipKey, IP_RULE)
+  if (!ipResult.allowed)
+    return { refused: tooMany(ipResult.retryAfter!), slots: [] }
+  const ip = { key: ipKey, windowId: ipResult.windowId }
+  const key = await accountKey(db, config, request)
+  if (!key) return { refused: null, slots: [ip] }
+  const result = await consumeRateLimit(db, key, ACCOUNT_RULE)
+  if (!result.allowed)
+    return { refused: tooMany(result.retryAfter!), slots: [] }
+  const account = { key, windowId: result.windowId }
+  return { refused: null, slots: [ip, account] }
+}
+
+/** Returns the response that refuses this sign-in attempt, if any. */
 export async function limitSignIn(
   db: Database,
   config: AuthEnvironment,
   request: Request,
 ) {
-  const path = new URL(request.url).pathname
-  if (
-    request.method !== 'POST' ||
-    !['/api/auth/sign-in/username', '/api/auth/sign-in/email'].includes(path)
-  )
-    return null
-  if (
-    request.headers.has('origin') &&
-    request.headers.get('origin') !== new URL(config.SITE_URL).origin
-  )
-    return null
-  await pruneRateLimits(db)
-  // Cloudflare overwrites this header; never trust caller-controlled forwarded IP headers.
-  const ip = request.headers.get('cf-connecting-ip') ?? 'unknown'
-  const ipResult = await consumeRateLimit(
-    db,
-    rateLimitKey(config.BETTER_AUTH_SECRET, 'sign-in-ip', ip),
-    { window: 60, max: 30 },
-  )
-  if (!ipResult.allowed) return denied(ipResult.retryAfter!)
-  try {
-    const body: unknown = await request.clone().json()
-    if (typeof body !== 'object' || body === null) return null
-    const fields = body as Record<string, unknown>
-    const identifier = fields[path.endsWith('/username') ? 'username' : 'email']
-    if (typeof identifier !== 'string' || identifier.length > 320) return null
-    const normalized = identifier.trim().toLowerCase()
-    const existing = (
-      await db
-        .select({ id: user.id })
-        .from(user)
-        .where(or(eq(user.username, normalized), eq(user.email, normalized)))
-        .limit(1)
-    ).at(0)
-    const result = await consumeRateLimit(
-      db,
-      rateLimitKey(
-        config.BETTER_AUTH_SECRET,
-        'sign-in-account-ip',
-        `${ip}:${existing ? `id:${existing.id}` : `input:${normalized}`}`,
-      ),
-      { window: 300, max: 5 },
-    )
-    return result.allowed ? null : denied(result.retryAfter!)
-  } catch (error) {
-    if (error instanceof SyntaxError) return null
-    throw error
-  }
+  return (await checkSignIn(db, config, request)).refused
+}
+
+/**
+ * Runs one auth request through the sign-in limits. A successful sign-in
+ * gives its slots back, so only failed attempts count.
+ */
+export async function withSignInLimit(
+  db: Database,
+  config: AuthEnvironment,
+  request: Request,
+  handle: (request: Request) => Promise<Response>,
+) {
+  const { refused, slots } = await checkSignIn(db, config, request)
+  if (refused) return refused
+  const response = await handle(request)
+  if (response.ok) for (const slot of slots) await refundRateLimit(db, slot)
+  return response
 }

@@ -1,6 +1,9 @@
 {
-  "name": "",
-  "short_name": "",
+  "name": "المدرسة القرآنية",
+  "short_name": "المدرسة القرآنية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",

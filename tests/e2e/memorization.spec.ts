@@ -198,7 +198,7 @@ for (const width of [390, 1280]) {
       .locator('..')
       .locator('..')
     await expect(
-      card.getByText('2 واجبات حفظ مفتوحة', { exact: true }),
+      card.getByText('واجبا حفظ مفتوحان', { exact: true }),
     ).toBeVisible()
     await card.getByRole('link', { name: 'الكهف', exact: true }).click()
     await expect(studentPage).toHaveURL(/tab=memorization.*#memorization-/)
@@ -206,7 +206,7 @@ for (const width of [390, 1280]) {
       studentPage.locator(`#memorization-${assignment.id}`),
     ).toBeInViewport()
     const due = new Intl.DateTimeFormat('ar', {
-      dateStyle: 'medium',
+      dateStyle: 'long',
       timeZone: 'UTC',
     }).format(dueAt)
     await expect(
@@ -260,7 +260,7 @@ for (const width of [390, 1280]) {
       studentPage.getByText('سور مسجّلة: 2', { exact: true }),
     ).toBeVisible()
     await expect(
-      studentPage.getByText('1 واجبات حفظ مفتوحة', { exact: true }),
+      studentPage.getByText('واجب حفظ مفتوح', { exact: true }),
     ).toBeVisible()
     await studentContext.close()
     await page.getByRole('tab', { name: 'حفظ جديد', exact: true }).click()

@@ -5,7 +5,8 @@ import {
   hashPassword as libraryHash,
   verifyPassword as libraryVerify,
 } from 'better-auth/crypto'
-import { withDatabase } from '../../src/server/db.server'
+import { Client } from 'pg'
+import { createDatabase, withDatabase } from '../../src/server/db.server'
 import { authRateLimits } from '../../src/server/db/schema/app'
 import { createAccount } from '../../src/server/services/accounts.server'
 import { createAuth } from '../../src/server/auth.server'
@@ -13,8 +14,12 @@ import { hashPassword, verifyPassword } from '../../src/server/password.server'
 import {
   consumeRateLimit,
   rateLimitKey,
+  refundRateLimit,
 } from '../../src/server/rate-limit.server'
-import { limitSignIn } from '../../src/server/sign-in-limit.server'
+import {
+  limitSignIn,
+  withSignInLimit,
+} from '../../src/server/sign-in-limit.server'
 
 const url =
   process.env.TEST_DATABASE_URL ??
@@ -27,6 +32,52 @@ const config = {
 }
 const run = <T>(fn: Parameters<typeof withDatabase<T>>[1]) =>
   withDatabase(url, fn)
+const reserve = async (key: string, rule: { window: number; max: number }) => {
+  const { windowId } = await run((db) => consumeRateLimit(db, key, rule))
+  return { key, windowId }
+}
+const bucketRows = (key: string) =>
+  run((db) =>
+    db.select().from(authRateLimits).where(eq(authRateLimits.key, key)),
+  )
+/**
+ * Holds a bucket's row lock from another session until every started call is
+ * waiting for a lock, so the calls overlap instead of running one by one.
+ */
+async function whileBucketLocked(
+  key: string,
+  waiters: number,
+  start: () => Array<Promise<unknown>>,
+) {
+  const holder = new Client({ connectionString: url })
+  await holder.connect()
+  try {
+    await holder.query('begin')
+    await holder.query(
+      'select 1 from auth_rate_limits where key = $1 for update',
+      [key],
+    )
+    const calls = Promise.all(start())
+    await waitForLockWaiters(waiters)
+    await holder.query('commit')
+    await calls
+  } finally {
+    await holder.end()
+  }
+}
+async function waitForLockWaiters(count: number) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const { rows } = await run((db) =>
+      db.execute(sql`
+        select count(*)::int as waiting from pg_stat_activity
+        where datname = current_database() and wait_event_type = 'Lock'
+      `),
+    )
+    if (Number(rows[0].waiting) >= count) return
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  throw new Error(`Expected ${count} sessions to wait for a lock.`)
+}
 beforeAll(() => run((db) => migrate(db, { migrationsFolder: './drizzle' })))
 beforeEach(() =>
   run(async (db) => {
@@ -34,7 +85,12 @@ beforeEach(() =>
     await db.execute(sql`truncate "user" cascade`)
   }),
 )
-function request(identifier: string, ip = '192.0.2.1', email = false) {
+function request(
+  identifier: string,
+  ip = '192.0.2.1',
+  email = false,
+  password = 'test',
+) {
   return new Request(
     `${config.SITE_URL}/api/auth/sign-in/${email ? 'email' : 'username'}`,
     {
@@ -46,8 +102,8 @@ function request(identifier: string, ip = '192.0.2.1', email = false) {
       },
       body: JSON.stringify(
         email
-          ? { email: identifier, password: 'test' }
-          : { username: identifier, password: 'test' },
+          ? { email: identifier, password }
+          : { username: identifier, password },
       ),
     },
   )
@@ -117,6 +173,70 @@ describe('password compatibility and distributed sign-in protection', () => {
         .allowed,
     ).toBe(true)
   })
+  it('does not take back failures that land while a refund runs', async () => {
+    const rule = { window: 60, max: 1000 }
+    const client = new Client({ connectionString: url })
+    await client.connect()
+    try {
+      const db = createDatabase(client)
+      const { windowId } = await consumeRateLimit(db, 'mixed', rule)
+      // After the refund's first statement, two failed attempts land from
+      // other connections before the refund may continue.
+      const query = client.query.bind(client) as (
+        ...args: Array<unknown>
+      ) => Promise<unknown>
+      let interleaved = false
+      Object.assign(client, {
+        query: async (...args: Array<unknown>) => {
+          const result = await query(...args)
+          if (!interleaved) {
+            interleaved = true
+            for (let attempt = 0; attempt < 2; attempt++)
+              await run((other) => consumeRateLimit(other, 'mixed', rule))
+          }
+          return result
+        },
+      })
+      await refundRateLimit(db, { key: 'mixed', windowId })
+    } finally {
+      await client.end()
+    }
+    const [bucket] = await run((db) =>
+      db.select().from(authRateLimits).where(eq(authRateLimits.key, 'mixed')),
+    )
+    expect(bucket.count).toBe(2)
+  })
+  it('applies both of two refunds that overlap', async () => {
+    const rule = { window: 60, max: 1000 }
+    const slots = [await reserve('pair', rule), await reserve('pair', rule)]
+    // Both refunds start while another session holds the bucket at 2.
+    await whileBucketLocked('pair', 2, () =>
+      slots.map((slot) => run((db) => refundRateLimit(db, slot))),
+    )
+    expect(await bucketRows('pair')).toHaveLength(0)
+  })
+  it('counts failures that wait behind a refund', async () => {
+    const rule = { window: 60, max: 1000 }
+    const slot = await reserve('queued', rule)
+    await whileBucketLocked('queued', 3, () => [
+      run((db) => refundRateLimit(db, slot)),
+      run((db) => consumeRateLimit(db, 'queued', rule)),
+      run((db) => consumeRateLimit(db, 'queued', rule)),
+    ])
+    const [bucket] = await bucketRows('queued')
+    expect(bucket.count).toBe(2)
+  })
+  it('leaves a newer window alone when refunding', async () => {
+    const rule = { window: 1, max: 5 }
+    // A sign-in counted at the end of one window succeeds after a failed
+    // attempt has started the next window.
+    const slot = await reserve('straddle', rule)
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    await run((db) => consumeRateLimit(db, 'straddle', rule))
+    await run((db) => refundRateLimit(db, slot))
+    const [bucket] = await bucketRows('straddle')
+    expect(bucket.count).toBe(1)
+  })
   it('shares aliases within one IP without locking the owner out from another IP', async () => {
     await run(async (db) => {
       await createAccount(
@@ -175,10 +295,100 @@ describe('password compatibility and distributed sign-in protection', () => {
     req.headers.set('x-forwarded-for', '203.0.113.99')
     expect((await run((db) => limitSignIn(db, config, req)))!.status).toBe(429)
   })
-  it('does not consume target account counters for foreign-origin requests', async () => {
-    const foreign = request('target')
-    foreign.headers.set('origin', 'https://untrusted.example')
-    expect(await run((db) => limitSignIn(db, config, foreign))).toBeNull()
-    expect(await run((db) => db.select().from(authRateLimits))).toHaveLength(0)
+  it('refuses foreign-origin sign-ins before any counter or password check', async () => {
+    await run(async (db) => {
+      await createAccount(
+        db,
+        {
+          username: 'target',
+          displayName: 'Target',
+          email: 'target@example.com',
+          password: 'Correct-target-password!',
+        },
+        ['student'],
+      )
+      const auth = createAuth(db, config)
+      for (const password of ['wrong', 'Correct-target-password!']) {
+        const foreign = request('target', '192.0.2.1', false, password)
+        foreign.headers.set('origin', 'https://untrusted.example')
+        const response = await withSignInLimit(db, config, foreign, (r) =>
+          auth.handler(r),
+        )
+        expect(response.status).toBe(403)
+        expect(response.headers.get('set-cookie')).toBeNull()
+        expect(await response.json()).toMatchObject({ code: 'INVALID_ORIGIN' })
+      }
+      expect(await db.select().from(authRateLimits)).toHaveLength(0)
+    })
+  })
+  it('lets a whole class sign in from one network because successes do not count', async () => {
+    await run(async (db) => {
+      await createAccount(
+        db,
+        {
+          username: 'pupil',
+          displayName: 'Pupil',
+          email: 'pupil@example.com',
+          password: 'Correct-pupil-password!',
+        },
+        ['student'],
+      )
+      const auth = createAuth(db, config)
+      for (let i = 0; i < 35; i++) {
+        const response = await withSignInLimit(
+          db,
+          config,
+          request('pupil', '192.0.2.1', false, 'Correct-pupil-password!'),
+          (r) => auth.handler(r),
+        )
+        expect(response.status).toBe(200)
+      }
+      const ipKey = rateLimitKey(
+        config.BETTER_AUTH_SECRET,
+        'sign-in-ip',
+        '192.0.2.1',
+      )
+      expect(
+        await db
+          .select()
+          .from(authRateLimits)
+          .where(eq(authRateLimits.key, ipKey)),
+      ).toHaveLength(0)
+    })
+  })
+  it('still locks an account after five failures with successes in between', async () => {
+    await run(async (db) => {
+      await createAccount(
+        db,
+        {
+          username: 'mixed',
+          displayName: 'Mixed',
+          email: 'mixed@example.com',
+          password: 'Correct-mixed-password!',
+        },
+        ['student'],
+      )
+      const auth = createAuth(db, config)
+      const attempt = (password: string) =>
+        withSignInLimit(
+          db,
+          config,
+          request('mixed', '192.0.2.1', false, password),
+          (r) => auth.handler(r),
+        )
+      const correct = 'Correct-mixed-password!'
+      const statuses = []
+      for (const password of [
+        'wrong',
+        'wrong',
+        correct,
+        'wrong',
+        'wrong',
+        'wrong',
+        correct,
+      ])
+        statuses.push((await attempt(password)).status)
+      expect(statuses).toEqual([401, 401, 200, 401, 401, 401, 429])
+    })
   })
 })
