@@ -5,7 +5,8 @@ import {
   hashPassword as libraryHash,
   verifyPassword as libraryVerify,
 } from 'better-auth/crypto'
-import { withDatabase } from '../../src/server/db.server'
+import { Client } from 'pg'
+import { createDatabase, withDatabase } from '../../src/server/db.server'
 import { authRateLimits } from '../../src/server/db/schema/app'
 import { createAccount } from '../../src/server/services/accounts.server'
 import { createAuth } from '../../src/server/auth.server'
@@ -13,6 +14,7 @@ import { hashPassword, verifyPassword } from '../../src/server/password.server'
 import {
   consumeRateLimit,
   rateLimitKey,
+  refundRateLimit,
 } from '../../src/server/rate-limit.server'
 import {
   limitSignIn,
@@ -124,6 +126,55 @@ describe('password compatibility and distributed sign-in protection', () => {
       (await run((db) => consumeRateLimit(db, 'other', { window: 60, max: 1 })))
         .allowed,
     ).toBe(true)
+  })
+  it('does not take back failures that land while a refund runs', async () => {
+    const rule = { window: 60, max: 1000 }
+    const client = new Client({ connectionString: url })
+    await client.connect()
+    try {
+      const db = createDatabase(client)
+      await consumeRateLimit(db, 'mixed', rule)
+      // After the refund's first statement, two failed attempts land from
+      // other connections before the refund may continue.
+      const query = client.query.bind(client) as (
+        ...args: Array<unknown>
+      ) => Promise<unknown>
+      let interleaved = false
+      Object.assign(client, {
+        query: async (...args: Array<unknown>) => {
+          const result = await query(...args)
+          if (!interleaved) {
+            interleaved = true
+            for (let attempt = 0; attempt < 2; attempt++)
+              await run((other) => consumeRateLimit(other, 'mixed', rule))
+          }
+          return result
+        },
+      })
+      await refundRateLimit(db, 'mixed', rule)
+    } finally {
+      await client.end()
+    }
+    const [bucket] = await run((db) =>
+      db.select().from(authRateLimits).where(eq(authRateLimits.key, 'mixed')),
+    )
+    expect(bucket.count).toBe(2)
+  })
+  it('leaves an expired window alone when refunding', async () => {
+    const rule = { window: 60, max: 5 }
+    await run((db) => consumeRateLimit(db, 'stale', rule))
+    await run((db) =>
+      db
+        .update(authRateLimits)
+        .set({ windowStart: new Date(Date.now() - 61_000) })
+        .where(eq(authRateLimits.key, 'stale')),
+    )
+    await run((db) => refundRateLimit(db, 'stale', rule))
+    expect(
+      await run((db) =>
+        db.select().from(authRateLimits).where(eq(authRateLimits.key, 'stale')),
+      ),
+    ).toHaveLength(1)
   })
   it('shares aliases within one IP without locking the owner out from another IP', async () => {
     await run(async (db) => {

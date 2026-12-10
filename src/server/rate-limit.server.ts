@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto'
-import { and, eq, gt, sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 import { authRateLimits } from './db/schema/app'
 import type { Database } from './db.server'
 
@@ -35,21 +35,25 @@ export async function consumeRateLimit(
 /**
  * Gives back one slot in a still-open window, for attempts that should not
  * count. Counts stay positive, so the last slot removes the row instead.
+ * One statement does both, so a bucket that concurrent attempts recreate
+ * after the delete is never decremented.
  */
 export async function refundRateLimit(
   db: Database,
   key: string,
   rule: { window: number },
 ) {
-  const open = and(
-    eq(authRateLimits.key, key),
-    sql`${authRateLimits.windowStart} > now() - ${rule.window} * interval '1 second'`,
-  )
-  await db.delete(authRateLimits).where(and(open, eq(authRateLimits.count, 1)))
-  await db
-    .update(authRateLimits)
-    .set({ count: sql`${authRateLimits.count} - 1` })
-    .where(and(open, gt(authRateLimits.count, 1)))
+  const open = sql`window_start > now() - ${rule.window} * interval '1 second'`
+  await db.execute(sql`
+    with removed as (
+      delete from ${authRateLimits}
+      where key = ${key} and count = 1 and ${open}
+      returning key
+    )
+    update ${authRateLimits} set count = count - 1
+    where key = ${key} and count > 1 and ${open}
+      and not exists (select 1 from removed)
+  `)
 }
 
 let lastPrunedAt = 0

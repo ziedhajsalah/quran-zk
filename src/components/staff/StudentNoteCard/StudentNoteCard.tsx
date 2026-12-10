@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Card, Group, Menu, Stack, Text, useMantineTheme } from '@mantine/core'
+import { ActionIcon, Badge, Card, Group, Menu, Stack, Text } from '@mantine/core'
 import { IconDots, IconPencil, IconTrash } from '@tabler/icons-react'
 import { formatArabicRelative } from '~/lib/arabic-time'
 
@@ -21,7 +21,6 @@ export function StudentNoteCard({
   onEdit,
   onDelete,
 }: StudentNoteCardProps) {
-  const theme = useMantineTheme()
   return (
     <Card withBorder padding="md">
       <Group justify="space-between" align="flex-start" wrap="nowrap">
@@ -50,7 +49,7 @@ export function StudentNoteCard({
               <Menu.Item leftSection={<IconPencil size={16} />} onClick={onEdit}>
                 تعديل
               </Menu.Item>
-              <Menu.Item color={theme.colors.red[9]} leftSection={<IconTrash size={16} />} onClick={onDelete}>
+              <Menu.Item color="var(--mantine-color-red-text)" leftSection={<IconTrash size={16} />} onClick={onDelete}>
                 حذف
               </Menu.Item>
             </Menu.Dropdown>

@@ -7,7 +7,6 @@ import {
   Menu,
   Stack,
   Text,
-  useMantineTheme,
 } from '@mantine/core'
 import {
   IconDots,
@@ -70,7 +69,6 @@ function AccountCard({
   isSelf: boolean
   onAction: (action: AccountAction) => void
 }) {
-  const theme = useMantineTheme()
   const disabled = account.status === 'disabled'
   return (
     <Card
@@ -159,8 +157,9 @@ function AccountCard({
                   {disabled ? 'تفعيل الحساب' : 'إيقاف الحساب'}
                 </Menu.Item>
                 <Menu.Item
-                  // Menu items cap theme shades at 6; shade 9 keeps AA on white.
-                  color={theme.colors.red[9]}
+                  // Theme colors render at shade 6 here; the red text
+                  // variable meets AA in both color schemes.
+                  color="var(--mantine-color-red-text)"
                   leftSection={<IconTrash size={16} />}
                   onClick={() => onAction('remove')}
                 >

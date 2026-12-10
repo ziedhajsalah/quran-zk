@@ -138,9 +138,15 @@ describe('destructive actions and errors', () => {
           hexRgb(surface),
         ),
       ).toBeGreaterThanOrEqual(4.5)
-      expect(
-        contrastRatio(hexRgb(theme.colors.red[9]), hexRgb(surface)),
-      ).toBeGreaterThanOrEqual(4.5)
     }
+  })
+  // Red menu items use --mantine-color-red-text: the filled red above in the
+  // light scheme and Mantine's red 4 in the dark one.
+  it('keeps red menu text at AA on dark menus', () => {
+    for (const surface of [theme.colors.dark[6], theme.colors.dark[7]])
+      expect(
+        contrastRatio(hexRgb(theme.colors.red[4]), hexRgb(surface)),
+        surface,
+      ).toBeGreaterThanOrEqual(4.5)
   })
 })
