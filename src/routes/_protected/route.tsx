@@ -1,4 +1,5 @@
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import { AppReadyMarker } from '~/components/common'
 import { currentUserQuery } from '~/lib/auth-queries'
 
 export const Route = createFileRoute('/_protected')({
@@ -32,5 +33,15 @@ export const Route = createFileRoute('/_protected')({
       })
     }
   },
-  component: Outlet,
+  component: ProtectedLayout,
 })
+
+// Every signed-in page renders inside this layout, so one marker covers them.
+function ProtectedLayout() {
+  return (
+    <>
+      <Outlet />
+      <AppReadyMarker />
+    </>
+  )
+}

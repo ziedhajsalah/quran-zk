@@ -286,13 +286,8 @@ for (const width of [390, 1280]) {
       .toBe('ready')
     await page.reload()
     // The screenshot below sets an inline caret-color on every input; if it
-    // runs before the work queue hydrates, React reports an attribute
-    // mismatch. The root's ready flag flips before route content hydrates, so
-    // also wait for the queue's own controls, which stay disabled until then.
+    // runs before the work queue hydrates, React reports an attribute mismatch.
     await waitForAppReady(page)
-    await expect(
-      page.getByRole('button', { name: 'تحديث القائمة', exact: true }),
-    ).toBeEnabled()
     await expect(
       page.getByRole('textbox', { name: 'جاهزية الطالب', exact: true }),
     ).toHaveValue('جاهز للتقييم')

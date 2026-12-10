@@ -20,6 +20,7 @@ import * as React from 'react'
 import { authClient } from '~/lib/auth-client'
 import { fetchAppSession } from '~/lib/auth'
 import { signInErrorMessage, signInErrorMessages } from '~/lib/auth-errors'
+import { AppReadyMarker } from '~/components/common'
 
 type LoginSearch = {
   redirect?: string
@@ -165,6 +166,7 @@ function LoginPage() {
           </Anchor>
         </Stack>
       </Paper>
+      <AppReadyMarker />
     </Container>
   )
 }

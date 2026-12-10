@@ -3,6 +3,8 @@ import type { Page } from '@playwright/test'
 
 export async function waitForAppReady(page: Page) {
   // Server-rendered controls can be visible before React attaches handlers.
+  // The flag turns true once the route content has hydrated, not just the
+  // root shell: AppReadyMarker sets it from inside the route's Suspense boundary.
   await expect(page.locator('body')).toHaveAttribute('data-app-ready', 'true')
 }
 

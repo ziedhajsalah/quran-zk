@@ -15,6 +15,7 @@ import * as React from 'react'
 import { extractActionErrorMessage } from '~/lib/action-errors'
 import { useAppMutation } from '~/lib/queries'
 import * as resetCodes from '~/server/functions/reset-codes'
+import { AppReadyMarker } from '~/components/common'
 
 export const Route = createFileRoute('/reset-password')({
   component: ResetPasswordPage,
@@ -140,6 +141,7 @@ function ResetPasswordPage() {
           </Anchor>
         </Stack>
       </Paper>
+      <AppReadyMarker />
     </Container>
   )
 }
