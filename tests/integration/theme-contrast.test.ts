@@ -73,9 +73,14 @@ describe('secondary text semantics', () => {
           '--app-page-background',
           ...textVariables[scheme],
           ...(scheme === 'light'
-            ? lightVariantColors.map(
-                (name) => `--mantine-color-${name}-light-color`,
-              )
+            ? [
+                ...lightVariantColors.map(
+                  (name) => `--mantine-color-${name}-light-color`,
+                ),
+                '--mantine-color-red-filled',
+                '--mantine-color-red-filled-hover',
+                '--mantine-color-error',
+              ]
             : []),
         ].sort(),
       )
@@ -89,11 +94,12 @@ describe('secondary text semantics', () => {
   })
 })
 
+const rgb = (color: string) =>
+  color.startsWith('#')
+    ? hexRgb(color)
+    : color.match(/\d+/g)!.slice(0, 3).map(Number)
+
 describe('light variant status colors', () => {
-  const rgb = (color: string) =>
-    color.startsWith('#')
-      ? hexRgb(color)
-      : color.match(/\d+/g)!.slice(0, 3).map(Number)
   // The light variant fills with shade 6 at 10% over the surface below it.
   const tint = (shade: string, surface: string) =>
     hexRgb(shade).map((channel, index) =>
@@ -110,4 +116,31 @@ describe('light variant status colors', () => {
         ).toBeGreaterThanOrEqual(4.5)
     },
   )
+})
+
+describe('destructive actions and errors', () => {
+  const white = hexRgb('#ffffff')
+  it('keeps white text on filled red buttons at AA, hovered too', () => {
+    for (const name of [
+      '--mantine-color-red-filled',
+      '--mantine-color-red-filled-hover',
+    ] as const)
+      expect(
+        contrastRatio(white, rgb(variables.light[name])),
+        name,
+      ).toBeGreaterThanOrEqual(4.5)
+  })
+  it('keeps error and red menu text at AA on white and the page', () => {
+    for (const surface of ['#ffffff', semanticColors.background]) {
+      expect(
+        contrastRatio(
+          rgb(variables.light['--mantine-color-error']),
+          hexRgb(surface),
+        ),
+      ).toBeGreaterThanOrEqual(4.5)
+      expect(
+        contrastRatio(hexRgb(theme.colors.red[9]), hexRgb(surface)),
+      ).toBeGreaterThanOrEqual(4.5)
+    }
+  })
 })

@@ -344,6 +344,16 @@ function lightVariantTextColors(theme: Parameters<CSSVariablesResolver>[0]) {
   )
 }
 
+// Destructive buttons and error text default to red shade 6, about 3.3:1
+// against white; shade 9 keeps both at AA.
+function dangerColors(theme: Parameters<CSSVariablesResolver>[0]) {
+  return {
+    '--mantine-color-red-filled': theme.colors.red[9],
+    '--mantine-color-red-filled-hover': darken(theme.colors.red[9], 0.1),
+    '--mantine-color-error': theme.colors.red[9],
+  }
+}
+
 // Text semantics are independent of the gray ramp used for borders/disabled UI.
 export const appCssVariablesResolver: CSSVariablesResolver = (theme) => ({
   variables: {},
@@ -357,6 +367,7 @@ export const appCssVariablesResolver: CSSVariablesResolver = (theme) => ({
     // gray[6], the outlineVariant border shade, as their text color.
     '--mantine-color-gray-light-color': semanticColors.onSurfaceVariant,
     ...lightVariantTextColors(theme),
+    ...dangerColors(theme),
   },
   dark: {
     '--mantine-color-dimmed': theme.colors.dark[1],

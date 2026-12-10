@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { AccountStatus } from '~/lib/accounts'
 
 export const roleSchema = z.enum(['admin', 'teacher', 'student'])
 export type AppRole = z.infer<typeof roleSchema>
@@ -39,13 +40,14 @@ export function serializeUser(value: {
   banned?: boolean | null
 }) {
   const parsed = roles(value.role)
+  const status: AccountStatus = value.banned ? 'disabled' : 'active'
   return {
     id: value.id,
     username: value.username ?? '',
     displayName: value.name,
     email: value.email.endsWith('@auth.local.invalid') ? null : value.email,
     roles: parsed,
-    status: value.banned ? 'disabled' : 'active',
+    status,
     isAdmin: parsed.includes('admin'),
     isTeacher: parsed.includes('teacher'),
     isStudent: parsed.includes('student'),

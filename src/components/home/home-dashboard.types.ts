@@ -2,11 +2,18 @@ import type { FileRouteTypes } from '~/routeTree.gen'
 
 export type LessonKind = 'reading' | 'recitation'
 export type CourseArtworkTone = 'primary' | 'tertiary'
-export type BottomNavIcon = 'home' | 'lessons' | 'students' | 'work' | 'profile'
-export type BottomNavId = 'home' | 'surahs' | 'students' | 'work' | 'profile'
+export type BottomNavIcon =
+  'home' | 'lessons' | 'students' | 'work' | 'admin' | 'profile'
+export type BottomNavId =
+  'home' | 'surahs' | 'students' | 'work' | 'admin' | 'profile'
 export type BottomNavRoute = Extract<
   FileRouteTypes['to'],
-  '/' | '/surahs' | '/staff/students' | '/staff/work' | '/profile'
+  | '/'
+  | '/surahs'
+  | '/staff/students'
+  | '/staff/work'
+  | '/admin/users'
+  | '/profile'
 >
 
 export interface DailyProgressData {

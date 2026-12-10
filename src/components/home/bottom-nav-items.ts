@@ -14,19 +14,28 @@ export const staffBottomNavItems: Array<BottomNavItem> = [
 ]
 
 const surahsItem = studentBottomNavItems[1]
+const adminItem: BottomNavItem = {
+  id: 'admin',
+  label: 'الإدارة',
+  icon: 'admin',
+  to: '/admin/users',
+}
 
-/** The navigation for the current user's roles; staff who also study keep حفظي. */
+/**
+ * The navigation for the current user's roles: staff who also study keep
+ * حفظي, and admins get the accounts page, both just before the profile.
+ */
 export function getBottomNavItems(user: {
   isAdmin: boolean
   isTeacher: boolean
   isStudent: boolean
 }): Array<BottomNavItem> {
   if (!user.isAdmin && !user.isTeacher) return studentBottomNavItems
-  if (!user.isStudent) return staffBottomNavItems
   const profileIndex = staffBottomNavItems.length - 1
   return [
     ...staffBottomNavItems.slice(0, profileIndex),
-    surahsItem,
+    ...(user.isStudent ? [surahsItem] : []),
+    ...(user.isAdmin ? [adminItem] : []),
     ...staffBottomNavItems.slice(profileIndex),
   ]
 }

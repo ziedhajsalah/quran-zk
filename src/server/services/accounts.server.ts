@@ -11,6 +11,35 @@ import type { Actor } from '../auth-guards.server'
 
 export type CreateAccount = z.input<typeof accountInput>
 const ADMIN_LOCK = 7468201
+/**
+ * Turns a duplicate username or email into the message the account forms show.
+ * Without an email the address is derived from the username, so a clash on
+ * the email constraint means the username is taken.
+ */
+function failOnDuplicate(
+  error: unknown,
+  email: string | null | undefined,
+): never {
+  const cause = error instanceof DrizzleQueryError ? error.cause : null
+  if (
+    cause &&
+    typeof cause === 'object' &&
+    'code' in cause &&
+    cause.code === '23505' &&
+    'table' in cause &&
+    cause.table === 'user' &&
+    'constraint' in cause
+  ) {
+    if (
+      cause.constraint === 'user_username_unique' ||
+      (cause.constraint === 'user_email_unique' && !email)
+    )
+      fail('اسم المستخدم مستخدم بالفعل. اختر اسم مستخدم آخر.')
+    if (cause.constraint === 'user_email_unique')
+      fail('البريد الإلكتروني مستخدم بالفعل. أدخل بريدًا آخر أو اتركه فارغًا.')
+  }
+  throw error
+}
 // One transaction creates user + credential; uses Better Auth's pinned hash contract.
 export async function createAccount(
   db: Database,
@@ -50,29 +79,7 @@ export async function createAccount(
       })
       return serializeUser(created)
     })
-    .catch((error: unknown) => {
-      const cause = error instanceof DrizzleQueryError ? error.cause : null
-      if (
-        cause &&
-        typeof cause === 'object' &&
-        'code' in cause &&
-        cause.code === '23505' &&
-        'table' in cause &&
-        cause.table === 'user' &&
-        'constraint' in cause
-      ) {
-        if (
-          cause.constraint === 'user_username_unique' ||
-          (cause.constraint === 'user_email_unique' && !normalized.email)
-        )
-          fail('اسم المستخدم مستخدم بالفعل. اختر اسم مستخدم آخر.')
-        if (cause.constraint === 'user_email_unique')
-          fail(
-            'البريد الإلكتروني مستخدم بالفعل. أدخل بريدًا آخر أو اتركه فارغًا.',
-          )
-      }
-      throw error
-    })
+    .catch((error: unknown) => failOnDuplicate(error, normalized.email))
 }
 export async function staffCreateStudent(
   db: Database,
@@ -108,7 +115,7 @@ export async function updateAccount(
   },
 ) {
   requireAdmin(actor)
-  return db.transaction(async (tx) => {
+  const updating = db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${ADMIN_LOCK})`)
     // Re-check the actor after lock acquisition so a concurrently demoted admin cannot act.
     const caller = (
@@ -160,7 +167,11 @@ export async function updateAccount(
       values.email =
         input.email ||
         `${input.username ?? existing.username}@auth.local.invalid`
-    if (input.roles) values.role = [...new Set(input.roles)].sort().join(',')
+    const nextRole = input.roles && [...new Set(input.roles)].sort().join(',')
+    const rolesChanged =
+      nextRole !== undefined &&
+      nextRole !== roles(existing.role).sort().join(',')
+    if (nextRole !== undefined) values.role = nextRole
     if (input.status) {
       values.banned = input.status === 'disabled'
       values.banExpires = null
@@ -171,10 +182,15 @@ export async function updateAccount(
       .set(values)
       .where(eq(user.id, existing.id))
       .returning()
-    if (input.status === 'disabled' || input.roles)
+    // A role change or a disable signs the account out everywhere, so it
+    // starts again with its new access. Profile-only edits, and the admin's
+    // changes to their own roles, keep the current sessions.
+    const isSelf = existing.id === caller.id
+    if (input.status === 'disabled' || (rolesChanged && !isSelf))
       await tx.delete(session).where(eq(session.userId, existing.id))
     return serializeUser(updated)
   })
+  return updating.catch((error: unknown) => failOnDuplicate(error, input.email))
 }
 export async function setPassword(
   db: Database,

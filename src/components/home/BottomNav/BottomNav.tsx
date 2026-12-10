@@ -5,6 +5,7 @@ import {
   IconHome2,
   IconListCheck,
   IconUserCircle,
+  IconUserShield,
   IconUsers,
 } from '@tabler/icons-react'
 import { getHomeThemeTokens } from '../home-theme'
@@ -21,6 +22,7 @@ const bottomNavIcons = {
   lessons: IconBook2,
   students: IconUsers,
   work: IconListCheck,
+  admin: IconUserShield,
   profile: IconUserCircle,
 } as const
 
@@ -32,6 +34,9 @@ export function BottomNav({
   const theme = useMantineTheme()
   const homeTokens = getHomeThemeTokens(theme)
   const itemMinWidth = items.length > 3 ? 64 : 84
+  // Items keep their width where there is room and share the bar evenly on
+  // narrow phones, so the last item never ends up off screen.
+  const itemShare = `calc((100% - ${(items.length - 1) * 4}px) / ${items.length})`
 
   return (
     <Paper
@@ -53,6 +58,7 @@ export function BottomNav({
     >
       <Group
         justify="space-around"
+        align="stretch"
         wrap="nowrap"
         gap={4}
         style={{
@@ -73,6 +79,8 @@ export function BottomNav({
                 }
                 fw={isActive ? 700 : 500}
                 size="xs"
+                ta="center"
+                lh={1.2}
               >
                 {item.label}
               </Text>
@@ -83,13 +91,19 @@ export function BottomNav({
             'aria-current': ariaCurrent,
             'aria-label': item.label,
             color: isActive ? 'primary' : 'gray',
-            p: 'xs' as const,
             radius: homeTokens.iconRadius,
             size: 'auto' as const,
             styles: {
               root: {
-                minWidth: itemMinWidth,
-                height: 62,
+                flex: '0 1 auto',
+                minWidth: `min(${itemMinWidth}px, ${itemShare})`,
+                minHeight: 62,
+                height: 'auto',
+                // Narrow side padding leaves room for the label before it wraps.
+                padding: 'var(--mantine-spacing-xs) 4px',
+                // Long labels wrap; icons stay level across items.
+                alignItems: 'flex-start',
+                color: isActive ? theme.white : undefined,
                 backgroundColor: isActive ? theme.colors.primary[6] : 'transparent',
               },
             },

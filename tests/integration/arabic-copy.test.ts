@@ -6,6 +6,8 @@ import {
   surahsNeedingReviewCount,
 } from '../../src/lib/arabic-plural'
 import {
+  changePasswordErrorMessage,
+  changePasswordErrorMessages,
   signInErrorMessage,
   signInErrorMessages,
 } from '../../src/lib/auth-errors'
@@ -66,5 +68,21 @@ describe('sign-in error messages', () => {
       signInErrorMessage({ status: 500, message: 'Internal Server Error' }),
     ).toBe(signInErrorMessages.generic)
     expect(signInErrorMessage(null)).toBe(signInErrorMessages.generic)
+  })
+})
+describe('change-password error messages', () => {
+  it('maps Better Auth codes to Arabic', () => {
+    expect(
+      changePasswordErrorMessage({ code: 'INVALID_PASSWORD', status: 400 }),
+    ).toBe(changePasswordErrorMessages.wrongCurrentPassword)
+    expect(
+      changePasswordErrorMessage({ code: 'PASSWORD_TOO_SHORT', status: 400 }),
+    ).toBe(changePasswordErrorMessages.tooShort)
+    expect(changePasswordErrorMessage({ status: 429 })).toBe(
+      changePasswordErrorMessages.tooManyAttempts,
+    )
+    expect(changePasswordErrorMessage({ status: 500 })).toBe(
+      changePasswordErrorMessages.generic,
+    )
   })
 })

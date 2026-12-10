@@ -4,7 +4,7 @@ import {
   createRootRoute,
   createRouter,
 } from '@tanstack/react-router'
-import { staffBottomNavItems } from '../bottom-nav-items'
+import { getBottomNavItems, staffBottomNavItems } from '../bottom-nav-items'
 import { homeDashboardStoryData } from '../home-dashboard.fixtures'
 import { BottomNav } from '.'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -45,4 +45,12 @@ export const Default: Story = {}
 
 export const Staff: Story = {
   args: { items: staffBottomNavItems },
+}
+
+// Every item at once, as an admin who also teaches and studies sees it.
+export const AdminTeacherStudent: Story = {
+  args: {
+    items: getBottomNavItems({ isAdmin: true, isTeacher: true, isStudent: true }),
+    activeItemId: 'admin',
+  },
 }

@@ -43,3 +43,27 @@ export function signInErrorMessage(error: AuthError | null | undefined) {
     return signInErrorMessages.invalidCredentials
   return signInErrorMessages.generic
 }
+
+export const changePasswordErrorMessages = {
+  wrongCurrentPassword: 'كلمة المرور الحالية غير صحيحة.',
+  tooShort: 'كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.',
+  tooLong: 'كلمة المرور الجديدة طويلة جدًا.',
+  tooManyAttempts: signInErrorMessages.tooManyAttempts,
+  generic: 'تعذر تغيير كلمة المرور. حاول مرة أخرى.',
+} as const
+
+export function changePasswordErrorMessage(
+  error: AuthError | null | undefined,
+) {
+  if (error?.status === 429) return changePasswordErrorMessages.tooManyAttempts
+  switch (error?.code) {
+    case 'INVALID_PASSWORD':
+      return changePasswordErrorMessages.wrongCurrentPassword
+    case 'PASSWORD_TOO_SHORT':
+      return changePasswordErrorMessages.tooShort
+    case 'PASSWORD_TOO_LONG':
+      return changePasswordErrorMessages.tooLong
+    default:
+      return changePasswordErrorMessages.generic
+  }
+}
