@@ -34,6 +34,7 @@ import * as noteFunctions from '~/server/functions/notes'
 import * as grades from '~/server/functions/grades'
 import * as reviews from '~/server/functions/reviews'
 // src/routes/_protected/staff/students/$studentId.tsx
+import { findInListQuery } from '~/lib/list-query-lookup'
 import { currentUserQuery } from '~/lib/auth-queries'
 import {
   BottomNav,
@@ -70,15 +71,18 @@ export const Route = createFileRoute('/_protected/staff/students/$studentId')({
         : 'reviews',
   }),
   loader: async ({ context, params }) => {
-    const [students] = await Promise.all([
-      context.queryClient.ensureQueryData(studentsQuery()),
+    const [student] = await Promise.all([
+      findInListQuery(
+        context.queryClient,
+        studentsQuery(),
+        (candidate) => candidate.id === params.studentId,
+      ),
       context.queryClient.ensureQueryData(gradesQuery(params.studentId)),
       context.queryClient.ensureQueryData(reviewsQuery(params.studentId)),
       context.queryClient.ensureQueryData(notesQuery(params.studentId)),
     ])
     // Only active students are listed; others have no page to act on.
-    if (!students.some((student) => student.id === params.studentId))
-      throw notFound()
+    if (!student) throw notFound()
   },
   notFoundComponent: StudentNotFound,
   component: StaffStudentGradingPage,
